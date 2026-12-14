@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/password-session";
 
-export const runtime = "edge";
-
 function safeEqual(left: string, right: string) {
   const encoder = new TextEncoder();
   return (async () => {
