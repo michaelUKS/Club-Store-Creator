@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 
 export function SignOutButton() {
   const router = useRouter();
@@ -10,13 +9,12 @@ export function SignOutButton() {
 
   async function signOut() {
     setBusy(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signOut();
-    setBusy(false);
-
-    if (!error) {
+    try {
+      await fetch("/api/logout", { method: "POST" });
       router.replace("/login");
       router.refresh();
+    } finally {
+      setBusy(false);
     }
   }
 

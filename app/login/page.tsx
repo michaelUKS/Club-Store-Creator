@@ -6,11 +6,11 @@ export default function LoginPage() {
     <main className="auth-shell">
       <section className="auth-card">
         <a className="brand" href="/">Club Store Creator</a>
-        <p className="eyebrow">WELCOME BACK</p>
-        <h1>Sign in to your workspace</h1>
-        <p className="muted">Manage your club store from one place.</p>
-        <Suspense fallback={<p className="muted">Loading sign-in form…</p>}>
-          <AuthForm mode="login" />
+        <p className="eyebrow">PRIVATE WORKSPACE</p>
+        <h1>Enter your password</h1>
+        <p className="muted">Use the shared password to access Club Store Creator.</p>
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <AuthForm />
         </Suspense>
       </section>
     </main>

@@ -1,18 +1,20 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { isValidSession, SESSION_COOKIE } from "@/lib/password-session";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getClaims();
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  const env = getCloudflareContext().env as Record<string, unknown>;
+  const sessionSecret = typeof env.CLUB_STORE_SESSION_SECRET === "string" ? env.CLUB_STORE_SESSION_SECRET : "";
 
-  if (error || !data?.claims) {
+  if (!(await isValidSession(token, sessionSecret))) {
     redirect("/login");
   }
-
-  const email = typeof data.claims.email === "string" ? data.claims.email : "Signed-in user";
 
   return (
     <main className="dashboard-shell">
@@ -23,12 +25,12 @@ export default async function DashboardPage() {
       <section className="dashboard-content">
         <p className="eyebrow">YOUR WORKSPACE</p>
         <h1>Welcome to Club Store Creator</h1>
-        <p className="muted">You are signed in as <strong>{email}</strong>.</p>
+        <p className="muted">You have access to the Club Store Creator workspace.</p>
         <div className="welcome-panel">
           <span className="status-dot" />
           <div>
             <h2>Your workspace is ready</h2>
-            <p>Authentication is active. Your dashboard is protected and your session is kept up to date.</p>
+            <p>Password access is active. Your session is protected by a secure, signed cookie.</p>
           </div>
         </div>
       </section>
