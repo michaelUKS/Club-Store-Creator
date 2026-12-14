@@ -10,3 +10,7 @@ dist
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+.open-next
+.wrangler
+.dev.vars
+cloudflare-env.d.ts
