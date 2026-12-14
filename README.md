@@ -46,6 +46,6 @@ Add these build variables in the Worker settings (use the existing Supabase proj
 
 The publishable key is designed for browser use. Do not add a Supabase secret/service-role key.
 
-After the first deployment, set the Supabase Auth Site URL to the Worker URL and add `https://YOUR-WORKER-URL/auth/callback` to the allowed redirect URLs. Keep the localhost callback for local development.
+After changing either variable, trigger a fresh deployment so the new build picks up the configuration. After the first deployment, set the Supabase Auth Site URL to the Worker URL and add `https://YOUR-WORKER-URL/auth/callback` to the allowed redirect URLs. Keep the localhost callback for local development.
 
 For a local Cloudflare-runtime preview, run `npm run preview`. To deploy from a local authenticated Wrangler session, run `npm run deploy`.
