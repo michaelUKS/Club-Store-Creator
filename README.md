@@ -27,3 +27,24 @@ The publishable key is intended for browser use. Never put a Supabase secret or 
 ## Checks
 
 Run `npm run typecheck`, `npm run lint`, and `npm run build` after installing dependencies.
+
+## Deploy to Cloudflare Workers
+
+This project uses the OpenNext Cloudflare adapter. The Worker is named `club-store-creator`, separate from any other Worker in the Cloudflare account.
+
+For Cloudflare Workers Builds, connect this repository's `main` branch and use:
+
+- Build command: `npx opennextjs-cloudflare build`
+- Deploy command: `npx opennextjs-cloudflare deploy`
+- Build output: handled by `.open-next/worker.js` and `.open-next/assets` in `wrangler.jsonc`
+
+Add these build variables in the Worker settings (use the existing Supabase project's values):
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+The publishable key is designed for browser use. Do not add a Supabase secret/service-role key.
+
+After the first deployment, set the Supabase Auth Site URL to the Worker URL and add `https://YOUR-WORKER-URL/auth/callback` to the allowed redirect URLs. Keep the localhost callback for local development.
+
+For a local Cloudflare-runtime preview, run `npm run preview`. To deploy from a local authenticated Wrangler session, run `npm run deploy`.
