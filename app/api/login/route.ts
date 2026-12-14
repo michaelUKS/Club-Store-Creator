@@ -30,8 +30,15 @@ export async function POST(request: Request) {
   const expectedPassword = typeof env.CLUB_STORE_PASSWORD === "string" ? env.CLUB_STORE_PASSWORD : "";
   const sessionSecret = typeof env.CLUB_STORE_SESSION_SECRET === "string" ? env.CLUB_STORE_SESSION_SECRET : "";
 
-  if (!expectedPassword || !sessionSecret) {
-    return NextResponse.json({ error: "Password access is not fully configured yet." }, { status: 503 });
+  const missingSettings = [
+    !expectedPassword ? "CLUB_STORE_PASSWORD" : null,
+    !sessionSecret ? "CLUB_STORE_SESSION_SECRET" : null,
+  ].filter((setting): setting is string => setting !== null);
+
+  if (missingSettings.length > 0) {
+    return NextResponse.json({
+      error: `Cloudflare is not providing this Worker secret: ${missingSettings.join(", ")}. Check the secrets on the club-store-creator Worker.`,
+    }, { status: 503 });
   }
   if (!(await safeEqual(suppliedPassword, expectedPassword))) {
     return NextResponse.json({ error: "That password is not correct." }, { status: 401 });
