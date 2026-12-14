@@ -35,7 +35,8 @@ This project uses the OpenNext Cloudflare adapter. The Worker is named `club-sto
 For Cloudflare Workers Builds, connect this repository's `main` branch and use:
 
 - Build command: `npx opennextjs-cloudflare build`
-- Deploy command: `npx opennextjs-cloudflare deploy`
+- Deploy command: `npx wrangler deploy` (Wrangler detects the OpenNext project and runs its deployment step)
+- Root directory: leave blank (repository root)
 - Build output: handled by `.open-next/worker.js` and `.open-next/assets` in `wrangler.jsonc`
 
 Add these build variables in the Worker settings (use the existing Supabase project's values):
