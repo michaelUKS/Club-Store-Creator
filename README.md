@@ -11,7 +11,7 @@ Set these as **Cloudflare Worker secrets** for `club-store-creator`:
 - `CLUB_STORE_PASSWORD`: the shared password.
 - `CLUB_STORE_SESSION_SECRET`: a separate random secret used to sign secure, HttpOnly login sessions. Use at least 32 random bytes.
 
-Neither value belongs in this public GitHub repository or in a `NEXT_PUBLIC_*` variable. After changing secrets, trigger a fresh deployment.
+Neither value belongs in this public GitHub repository or in a `NEXT_PUBLIC_*` variable. A fresh deployment is triggered by pushing a commit to the connected `main` branch after saving or changing either secret.
 
 ## Cloudflare deployment
 
