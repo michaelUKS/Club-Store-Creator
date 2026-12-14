@@ -1,196 +1,110 @@
-:root {
-  color-scheme: dark;
-  --background: #0b1220;
-  --surface: #121d30;
-  --surface-raised: #18263d;
-  --text: #f4f7fb;
-  --muted: #9aabc1;
-  --accent: #72e0b2;
-  --border: rgba(190, 210, 235, 0.14);
+"use client";
+
+import { useMemo, useState } from "react";
+
+const colours = [
+  { code: "ACW", name: "Arctic White", hex: "#f4f3ef" },
+  { code: "AIR", name: "Airforce Blue", hex: "#536c80" },
+  { code: "BOT", name: "Bottle Green", hex: "#183e2d" },
+  { code: "BPI", name: "Baby Pink", hex: "#e5a5b4" },
+  { code: "BUR", name: "Burgundy", hex: "#74152f" },
+  { code: "COR", name: "Cornflower Blue", hex: "#79b5e3" },
+  { code: "DBK", name: "Deep Black", hex: "#17171b" },
+  { code: "DSN", name: "Desert Sand", hex: "#c5a27f" },
+  { code: "DUL", name: "Dusty Lilac", hex: "#89838e" },
+  { code: "ERG", name: "Earthy Green", hex: "#535e43" },
+  { code: "FIR", name: "Fire Red", hex: "#e21d32" },
+  { code: "HEA", name: "Heather Grey", hex: "#b9b8ba" },
+  { code: "HPK", name: "Hot Pink", hex: "#d50055" },
+  { code: "KEL", name: "Kelly Green", hex: "#009b58" },
+  { code: "MOC", name: "Mocha", hex: "#a18a77" },
+  { code: "NFN", name: "New French Navy", hex: "#1d293b" },
+  { code: "NTS", name: "Natural Stone", hex: "#d5c9b9" },
+  { code: "OCR", name: "Orange Crush", hex: "#f47719" },
+  { code: "PUR", name: "Purple", hex: "#673b91" },
+  { code: "ROY", name: "Royal Blue", hex: "#174e9c" },
+  { code: "SAP", name: "Sapphire Blue", hex: "#0786c4" },
+  { code: "SDC", name: "Solid Charcoal", hex: "#48464d" },
+  { code: "SEF", name: "Seafoam", hex: "#91b9b8" },
+  { code: "SKY", name: "Sky Blue", hex: "#a8c6df" },
+  { code: "SNY", name: "Sun Yellow", hex: "#f4d400" },
+];
+
+const storageBase = "https://rdkuvojbiqmqeqfyeato.supabase.co/storage/v1/object/public/product-catalogue/awdis-at001";
+
+function ProductPhoto({ code, view }: { code: string; view: "front" | "back" }) {
+  const [failed, setFailed] = useState(false);
+  const src = `${storageBase}/${code}-${view}.webp`;
+
+  if (failed) {
+    return <div className="garment-photo-missing"><strong>Product photograph not uploaded yet</strong><span>Upload the AT001 image pack to the product-catalogue bucket to display the original PenCarrie photograph.</span></div>;
+  }
+
+  return <img className="garment-photo" src={src} alt={`AWDis AT001 ${code} ${view} view`} onError={() => setFailed(true)} />;
 }
 
-* { box-sizing: border-box; }
+export function ProductCatalogue() {
+  const [selectedCode, setSelectedCode] = useState("ACW");
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("T-shirts");
+  const [view, setView] = useState<"front" | "back">("front");
+  const selected = colours.find((colour) => colour.code === selectedCode) ?? colours[0];
+  const filtered = useMemo(() => colours.filter((colour) => (colour.name + " " + colour.code).toLowerCase().includes(query.toLowerCase())), [query]);
 
-html, body { min-height: 100%; }
-
-body {
-  margin: 0;
-  background:
-    radial-gradient(ellipse at 15% 10%, rgba(45, 105, 102, 0.22), transparent 42%),
-    radial-gradient(ellipse at 90% 90%, rgba(42, 73, 125, 0.18), transparent 38%),
-    var(--background);
-  color: var(--text);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-
-.auth-shell {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 32px 18px;
-}
-
-.auth-card {
-  width: min(100%, 460px);
-  padding: 42px;
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  background: rgba(18, 29, 48, 0.94);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
-}
-
-.brand { color: var(--text); font-size: 17px; font-weight: 750; letter-spacing: -0.03em; }
-.eyebrow { margin: 38px 0 10px; color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: 0.16em; }
-h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spacing: -0.045em; }
-.muted { color: var(--muted); line-height: 1.6; }
-
-.auth-form { display: grid; gap: 18px; margin-top: 30px; }
-.auth-form label { display: grid; gap: 8px; color: #dce5f1; font-size: 13px; font-weight: 650; }
-.auth-form input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  outline: none;
-  background: #0c1627;
-  color: var(--text);
-  font: inherit;
-}
-.auth-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(114, 224, 178, 0.12); }
-
-.button {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 750;
-  transition: opacity 120ms ease, transform 120ms ease;
-}
-.button:hover:not(:disabled) { transform: translateY(-1px); }
-.button:disabled { cursor: wait; opacity: 0.65; }
-.button-primary { background: var(--accent); color: #092019; }
-.button-secondary { border-color: var(--border); background: var(--surface-raised); color: var(--text); }
-.button-full { width: 100%; min-height: 48px; }
-.auth-switch { margin: 4px 0 0; color: var(--muted); text-align: center; font-size: 13px; }
-.form-message { margin: 0; padding: 11px 12px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
-.form-error { background: rgba(220, 70, 70, 0.12); color: #ffb4b4; }
-.form-success { background: rgba(90, 190, 140, 0.12); color: #a9f0ce; }
-
-.dashboard-shell { min-height: 100vh; }
-.dashboard-header {
-  display: flex;
-  min-height: 76px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 max(24px, calc((100vw - 1120px) / 2));
-  border-bottom: 1px solid var(--border);
-  background: rgba(11, 18, 32, 0.65);
-}
-.dashboard-content { width: min(100% - 40px, 960px); margin: 90px auto; }
-.dashboard-content .eyebrow { margin-top: 0; }
-.dashboard-content h1 { max-width: 700px; }
-.welcome-panel {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  margin-top: 42px;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-}
-.welcome-panel h2 { margin: 0 0 8px; font-size: 17px; }
-.welcome-panel p { margin: 0; color: var(--muted); line-height: 1.6; }
-.status-dot { width: 10px; height: 10px; flex: 0 0 10px; margin-top: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px rgba(114, 224, 178, 0.45); }
-
-@media (max-width: 520px) {
-  .auth-card { padding: 30px 22px; }
-  .dashboard-header { padding: 0 20px; }
-  .dashboard-content { margin-top: 60px; }
+  return (
+    <section className="catalogue-page">
+      <div className="catalogue-heading">
+        <div><p className="eyebrow">BLANK GARMENT RANGE</p><h1>Product catalogue</h1><p className="muted">Base garments ready for club designs and made-to-order production.</p></div>
+        <span className="catalogue-count">1 product · 25 colours</span>
+      </div>
+      <nav className="catalogue-tabs" aria-label="Garment categories">
+        {["T-shirts", "Sweatshirts", "Hoodies"].map((item) => <button key={item} className={category === item ? "catalogue-tab active" : "catalogue-tab"} onClick={() => setCategory(item)}>{item}{item !== "T-shirts" && <span>Coming next</span>}</button>)}
+      </nav>
+      {category === "T-shirts" ? (
+        <div className="catalogue-layout">
+          <article className="garment-card">
+            <div className="garment-image-stage">
+              <div className="garment-image-toolbar"><span className="image-label">PENCARRIE PRODUCT PHOTOGRAPH</span><div className="image-view-switch"><button type="button" className={view === "front" ? "active" : ""} onClick={() => setView("front")}>Front</button><button type="button" className={view === "back" ? "active" : ""} onClick={() => setView("back")}>Back</button></div></div>
+              <ProductPhoto key={`${selected.code}-${view}`} code={selected.code} view={view} />
+            </div>
+            <div className="garment-card-body"><div className="garment-kicker">AWDis · AT001</div><h2>Unisex 150 T-Shirt</h2><p className="muted">Lightweight, relaxed-fit T-shirt with a PurePrint surface designed for decoration.</p><div className="garment-facts"><span><strong>150gsm</strong><small>Fabric weight</small></span><span><strong>100% cotton*</strong><small>Composition</small></span><span><strong>S–5XL</strong><small>Adult size range</small></span></div><p className="garment-note">*Heather Grey is 90% cotton / 10% viscose. 4XL–5XL availability varies by colour.</p><a className="supplier-link" href="https://www.pencarrie.com/catalogue/products/AT001-awdis-unisex-150-t-shirt" target="_blank" rel="noreferrer">View supplier product ↗</a></div>
+          </article>
+          <aside className="colour-panel">
+            <div className="colour-panel-heading"><div><h2>Available colours</h2><p>{colours.length} PenCarrie colour options</p></div><span className="colour-code">{selected.code}</span></div>
+            <label className="colour-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search colours..." /></label>
+            <div className="colour-grid">
+              {filtered.map((colour) => <button key={colour.code} className={selectedCode === colour.code ? "colour-option selected" : "colour-option"} onClick={() => { setSelectedCode(colour.code); setView("front"); }} aria-pressed={selectedCode === colour.code}><span className="colour-swatch" style={{ backgroundColor: colour.hex }} /><span className="colour-name">{colour.name}</span><span className="colour-code-small">{colour.code}</span></button>)}
+            </div>
+            {filtered.length === 0 && <p className="muted no-colours">No colours match that search.</p>}
+            <div className="selected-colour"><span className="selected-swatch" style={{ backgroundColor: selected.hex }} /><div><small>SELECTED COLOUR</small><strong>{selected.name}</strong></div></div>
+          </aside>
+        </div>
+      ) : <div className="coming-soon-panel"><span>＋</span><h2>{category} range</h2><p>We’ll add the PenCarrie blank styles, colour options and product photography here next.</p></div>}
+      <p className="catalogue-footnote">Photographs are the original uploaded AT001 product images. Colour names and codes follow the PenCarrie range.</p>
+    </section>
+  );
 }
 
 
-.header-actions { display: flex; align-items: center; gap: 20px; }
-.header-link { color: var(--muted); font-size: 13px; font-weight: 650; }
-.catalogue-launch { display: flex; align-items: center; gap: 16px; max-width: 560px; margin-top: 34px; padding: 20px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); color: var(--text); }
-.catalogue-launch:hover { border-color: rgba(114,224,178,.55); text-decoration: none; }
-.catalogue-launch-icon { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: rgba(114,224,178,.12); color: var(--accent); font-size: 24px; }
-.catalogue-launch strong, .catalogue-launch small { display: block; }
-.catalogue-launch strong { font-size: 14px; }
-.catalogue-launch small { margin-top: 5px; color: var(--muted); font-size: 12px; }
-.catalogue-launch-arrow { margin-left: auto; color: var(--accent); font-size: 20px; }
-.catalogue-page { width: min(100% - 48px, 1180px); margin: 54px auto 80px; }
-.catalogue-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
-.catalogue-heading .eyebrow { margin: 0 0 12px; }
-.catalogue-heading h1 { font-size: clamp(30px, 4vw, 42px); }
-.catalogue-heading .muted { margin: 10px 0 0; }
-.catalogue-count { padding: 9px 13px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.catalogue-tabs { display: flex; gap: 8px; margin: 32px 0 22px; border-bottom: 1px solid var(--border); }
-.catalogue-tab { display: flex; align-items: center; gap: 9px; padding: 13px 15px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.catalogue-tab.active { border-bottom-color: var(--accent); color: var(--text); }
-.catalogue-tab span { padding: 3px 6px; border-radius: 5px; background: rgba(255,255,255,.07); color: #8d9cb0; font-size: 9px; text-transform: uppercase; }
-.catalogue-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(360px, .88fr); gap: 22px; align-items: start; }
-.garment-card, .colour-panel, .coming-soon-panel { overflow: hidden; border: 1px solid var(--border); border-radius: 17px; background: var(--surface); }
-.garment-image-stage { position: relative; display: grid; min-height: 390px; place-items: center; overflow: hidden; background: radial-gradient(ellipse at 50% 42%, #25344a, #111c2e 72%); }
-.image-label { position: absolute; top: 16px; left: 17px; color: #9cacc0; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
-.shirt-artwork { width: min(78%, 330px); height: auto; }
-.garment-card-body { padding: 23px 25px 25px; }
-.garment-kicker { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
-.garment-card-body h2 { margin: 8px 0; font-size: 23px; letter-spacing: -.03em; }
-.garment-card-body > .muted { margin: 0; font-size: 13px; line-height: 1.6; }
-.garment-facts { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 22px; padding: 17px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.garment-facts strong, .garment-facts small { display: block; }
-.garment-facts strong { font-size: 12px; }
-.garment-facts small { margin-top: 5px; color: var(--muted); font-size: 10px; }
-.garment-note { color: var(--muted); font-size: 11px; line-height: 1.5; }
-.supplier-link { display: inline-block; margin-top: 5px; font-size: 12px; font-weight: 700; }
-.colour-panel { padding: 22px; }
-.colour-panel-heading { display: flex; align-items: center; justify-content: space-between; }
-.colour-panel-heading h2 { margin: 0; font-size: 17px; }
-.colour-panel-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
-.colour-code { padding: 7px 9px; border-radius: 7px; background: rgba(114,224,178,.12); color: var(--accent); font-size: 11px; font-weight: 800; }
-.colour-search { display: flex; align-items: center; gap: 9px; margin: 20px 0 14px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); }
-.colour-search input { width: 100%; height: 40px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 12px; }
-.colour-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; max-height: 435px; overflow-y: auto; padding-right: 3px; }
-.colour-option { display: flex; min-width: 0; align-items: center; gap: 9px; padding: 9px 8px; border: 1px solid transparent; border-radius: 9px; background: rgba(255,255,255,.025); color: var(--text); text-align: left; cursor: pointer; }
-.colour-option:hover { background: rgba(255,255,255,.06); }
-.colour-option.selected { border-color: rgba(114,224,178,.7); background: rgba(114,224,178,.08); }
-.colour-swatch, .selected-swatch { display: block; width: 22px; height: 22px; flex: 0 0 22px; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; }
-.colour-name { overflow: hidden; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-.colour-code-small { margin-left: auto; color: var(--muted); font-size: 9px; }
-.selected-colour { display: flex; align-items: center; gap: 11px; margin-top: 18px; padding: 13px; border-radius: 10px; background: rgba(255,255,255,.045); }
-.selected-swatch { width: 30px; height: 30px; flex-basis: 30px; }
-.selected-colour small, .selected-colour strong { display: block; }
-.selected-colour small { color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .12em; }
-.selected-colour strong { margin-top: 4px; font-size: 12px; }
-.no-colours { font-size: 12px; }
-.coming-soon-panel { display: grid; min-height: 280px; place-content: center; justify-items: center; text-align: center; padding: 30px; }
-.coming-soon-panel > span { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; background: rgba(114,224,178,.12); color: var(--accent); font-size: 26px; }
-.coming-soon-panel h2 { margin: 17px 0 7px; }
-.coming-soon-panel p { max-width: 380px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.catalogue-footnote { margin: 16px 0 0; color: var(--muted); font-size: 10px; }
-@media (max-width: 820px) { .catalogue-layout { grid-template-columns: 1fr; } .catalogue-page { width: min(100% - 32px, 620px); } .garment-image-stage { min-height: 320px; } }
-@media (max-width: 520px) { .catalogue-heading { align-items: start; flex-direction: column; } .catalogue-count { margin-top: -5px; } .catalogue-tabs { overflow-x: auto; } .catalogue-tab { padding-inline: 10px; white-space: nowrap; } .colour-panel { padding: 16px; } .colour-grid { grid-template-columns: 1fr 1fr; } .garment-facts { gap: 5px; } .garment-facts strong { font-size: 10px; } .header-actions { gap: 10px; } }
-
-
-.garment-image-stage { min-height: 430px; padding: 58px 22px 24px; background: #f5f5f3; }
-.garment-image-toolbar { position: absolute; z-index: 1; top: 16px; left: 17px; right: 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.garment-image-toolbar .image-label { position: static; color: #536071; }
-.image-view-switch { display: flex; gap: 3px; padding: 3px; border: 1px solid rgba(20,35,55,.12); border-radius: 8px; background: rgba(255,255,255,.88); }
-.image-view-switch button { padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; color: #536071; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
-.image-view-switch button.active { background: #17243a; color: #fff; }
-.garment-photo { display: block; width: 100%; max-width: 430px; max-height: 470px; height: auto; object-fit: contain; }
-.garment-photo-missing { display: flex; max-width: 340px; min-height: 180px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 25px; border: 1px dashed rgba(20,35,55,.25); border-radius: 12px; color: #25334a; text-align: center; }
-.garment-photo-missing strong { font-size: 14px; }
-.garment-photo-missing span { color: #68778a; font-size: 11px; line-height: 1.6; }
-@media (max-width: 520px) { .garment-image-stage { min-height: 340px; padding-inline: 12px; } .garment-image-toolbar { left: 12px; right: 12px; } .garment-image-toolbar .image-label { font-size: 8px; } }
+.catalogue-heading-actions { display: flex; align-items: center; gap: 12px; }
+.upload-page { width: min(100% - 48px, 760px); margin: 48px auto 80px; }
+.upload-back { display: inline-block; margin-bottom: 30px; }
+.upload-page > .eyebrow { margin: 0 0 12px; }
+.upload-intro { max-width: 650px; margin: 13px 0 26px; font-size: 14px; }
+.upload-instructions, .upload-selection, .upload-results { margin-top: 20px; padding: 21px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.upload-instructions h2, .upload-results h2 { margin: 0 0 12px; font-size: 16px; }
+.upload-instructions ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; line-height: 1.9; }
+.upload-instructions strong, .upload-intro strong { color: var(--text); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+.upload-actions { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; }
+.upload-actions .muted { font-size: 12px; }
+.upload-selection-heading { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+.upload-selection-heading span { color: var(--muted); font-size: 11px; }
+.upload-file-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 18px; margin: 16px 0 20px; color: var(--muted); font-size: 11px; }
+.upload-file-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-progress { height: 7px; overflow: hidden; margin-top: 16px; border-radius: 99px; background: rgba(255,255,255,.1); }
+.upload-progress span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 150ms ease; }
+.upload-results > .muted { margin: -4px 0 14px; font-size: 12px; }
+.upload-results .form-message { margin-top: 8px; }
+.upload-security-note { margin-top: 20px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+@media (max-width: 650px) { .catalogue-heading-actions { align-items: flex-start; flex-direction: column; } .upload-page { width: min(100% - 32px, 620px); } .upload-file-list { grid-template-columns: 1fr; } }
