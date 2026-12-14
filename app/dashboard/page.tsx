@@ -12,17 +12,12 @@ export default async function DashboardPage() {
   let workerSecret = "";
   try {
     const workerEnv = getCloudflareContext().env as Record<string, unknown>;
-    if (typeof workerEnv.CLUB_STORE_SESSION_SECRET === "string") {
-      workerSecret = workerEnv.CLUB_STORE_SESSION_SECRET;
-    }
+    if (typeof workerEnv.CLUB_STORE_SESSION_SECRET === "string") workerSecret = workerEnv.CLUB_STORE_SESSION_SECRET;
   } catch {
     // Use the Node.js compatibility environment fallback below.
   }
   const sessionSecret = workerSecret || process.env.CLUB_STORE_SESSION_SECRET || "";
-
-  if (!(await isValidSession(token, sessionSecret))) {
-    redirect("/login");
-  }
+  if (!(await isValidSession(token, sessionSecret))) redirect("/login");
 
   return (
     <main className="dashboard-shell">
@@ -33,7 +28,12 @@ export default async function DashboardPage() {
       <section className="dashboard-content">
         <p className="eyebrow">YOUR WORKSPACE</p>
         <h1>Welcome to Club Store Creator</h1>
-        <p className="muted">You have access to the Club Store Creator workspace.</p>
+        <p className="muted">Your made-to-order club merchandise workspace.</p>
+        <a className="catalogue-launch" href="/dashboard/catalogue">
+          <span className="catalogue-launch-icon">▦</span>
+          <span><strong>Product catalogue</strong><small>Browse blank garments and available colours</small></span>
+          <span className="catalogue-launch-arrow">→</span>
+        </a>
         <div className="welcome-panel">
           <span className="status-dot" />
           <div>
