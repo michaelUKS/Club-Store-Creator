@@ -9,8 +9,16 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
-  const env = getCloudflareContext().env as Record<string, unknown>;
-  const sessionSecret = typeof env.CLUB_STORE_SESSION_SECRET === "string" ? env.CLUB_STORE_SESSION_SECRET : "";
+  let workerSecret = "";
+  try {
+    const workerEnv = getCloudflareContext().env as Record<string, unknown>;
+    if (typeof workerEnv.CLUB_STORE_SESSION_SECRET === "string") {
+      workerSecret = workerEnv.CLUB_STORE_SESSION_SECRET;
+    }
+  } catch {
+    // Use the Node.js compatibility environment fallback below.
+  }
+  const sessionSecret = workerSecret || process.env.CLUB_STORE_SESSION_SECRET || "";
 
   if (!(await isValidSession(token, sessionSecret))) {
     redirect("/login");

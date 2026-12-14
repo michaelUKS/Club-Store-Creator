@@ -8,6 +8,13 @@
   ],
   "workers_dev": true,
   "upload_source_maps": true,
+  "keep_vars": true,
+  "secrets": {
+    "required": [
+      "CLUB_STORE_PASSWORD",
+      "CLUB_STORE_SESSION_SECRET"
+    ]
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

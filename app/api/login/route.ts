@@ -26,9 +26,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter the password to continue." }, { status: 400 });
   }
 
-  const env = getCloudflareContext().env as Record<string, unknown>;
-  const expectedPassword = typeof env.CLUB_STORE_PASSWORD === "string" ? env.CLUB_STORE_PASSWORD : "";
-  const sessionSecret = typeof env.CLUB_STORE_SESSION_SECRET === "string" ? env.CLUB_STORE_SESSION_SECRET : "";
+  // OpenNext exposes Worker bindings through getCloudflareContext. Cloudflare's
+  // nodejs_compat runtime also exposes the same runtime bindings via process.env.
+  // Read both so the login works across the supported OpenNext request contexts.
+  let workerEnv: Record<string, unknown> = {};
+  try {
+    workerEnv = getCloudflareContext().env as Record<string, unknown>;
+  } catch {
+    // process.env below is the supported Node.js compatibility fallback.
+  }
+  const runtimeEnv = process.env as Record<string, string | undefined>;
+  const expectedPassword =
+    (typeof workerEnv.CLUB_STORE_PASSWORD === "string" && workerEnv.CLUB_STORE_PASSWORD) ||
+    runtimeEnv.CLUB_STORE_PASSWORD || "";
+  const sessionSecret =
+    (typeof workerEnv.CLUB_STORE_SESSION_SECRET === "string" && workerEnv.CLUB_STORE_SESSION_SECRET) ||
+    runtimeEnv.CLUB_STORE_SESSION_SECRET || "";
 
   const missingSettings = [
     !expectedPassword ? "CLUB_STORE_PASSWORD" : null,
@@ -37,7 +50,7 @@ export async function POST(request: Request) {
 
   if (missingSettings.length > 0) {
     return NextResponse.json({
-      error: `Cloudflare is not providing this Worker secret: ${missingSettings.join(", ")}. Check the secrets on the club-store-creator Worker.`,
+      error: `Worker runtime cannot read: ${missingSettings.join(", ")}. Confirm these secrets are attached to the active production Worker version.`,
     }, { status: 503 });
   }
   if (!(await safeEqual(suppliedPassword, expectedPassword))) {
