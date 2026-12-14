@@ -55,7 +55,7 @@ export function ProductCatalogue() {
     <section className="catalogue-page">
       <div className="catalogue-heading">
         <div><p className="eyebrow">BLANK GARMENT RANGE</p><h1>Product catalogue</h1><p className="muted">Base garments ready for club designs and made-to-order production.</p></div>
-        <span className="catalogue-count">1 product · 25 colours</span>
+        <div className="catalogue-heading-actions"><span className="catalogue-count">1 product · 25 colours</span><a className="button button-secondary" href="/dashboard/catalogue/upload">Upload product photos</a></div>
       </div>
       <nav className="catalogue-tabs" aria-label="Garment categories">
         {["T-shirts", "Sweatshirts", "Hoodies"].map((item) => <button key={item} className={category === item ? "catalogue-tab active" : "catalogue-tab"} onClick={() => setCategory(item)}>{item}{item !== "T-shirts" && <span>Coming next</span>}</button>)}
@@ -80,7 +80,7 @@ export function ProductCatalogue() {
           </aside>
         </div>
       ) : <div className="coming-soon-panel"><span>＋</span><h2>{category} range</h2><p>We’ll add the PenCarrie blank styles, colour options and product photography here next.</p></div>}
-      <p className="catalogue-footnote">Photographs are the original uploaded AT001 product images. Colour names and codes follow the PenCarrie range.</p>
+      <p className="catalogue-footnote">Original PenCarrie product photographs are displayed from the catalogue image library. Colour names and codes follow the PenCarrie range.</p>
     </section>
   );
 }
