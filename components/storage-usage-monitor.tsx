@@ -95,6 +95,17 @@ export function StorageUsageMonitor() {
               Storage has reached 900 MB. Review and remove files that are no longer needed before adding more.
             </p>
           )}
+          {usage.buckets.length > 0 && (
+            <div style={{ marginTop: 14, borderTop: "1px solid #e8edf1", paddingTop: 10 }}>
+              <p style={{ margin: "0 0 7px", fontSize: 11, fontWeight: 700, color: "#667481", letterSpacing: "0.06em" }}>BY BUCKET</p>
+              {usage.buckets.map((bucket) => (
+                <div key={bucket.bucket} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "4px 0", fontSize: 12, color: "#52616e" }}>
+                  <span>{bucket.bucket} · {bucket.files.toLocaleString("en-GB")} files</span>
+                  <strong style={{ color: "#17212b" }}>{formatMegabytes(bucket.bytes)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
           <p style={{ margin: "12px 0 0", fontSize: 11, lineHeight: 1.5, color: "#77838d" }}>
             Current stored-file total across all buckets · refreshed every 15 minutes. This is not Supabase’s time-weighted monthly GB-hour billing average.
           </p>
