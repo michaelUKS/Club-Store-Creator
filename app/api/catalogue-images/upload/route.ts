@@ -35,7 +35,8 @@ export async function POST(request: Request) {
   const serviceKey = runtimeSetting("SUPABASE_SERVICE_ROLE_KEY") || runtimeSetting("SUPABASE_SECRET_KEY");
   if (!serviceKey) {
     return NextResponse.json({
-      error: "Image uploads need one server-side Supabase key. Add SUPABASE_SERVICE_ROLE_KEY as a Runtime secret on the production Worker, then try again.",
+      code: "SUPABASE_KEY_MISSING",
+      error: "The image uploader is not connected to Supabase yet. Add SUPABASE_SECRET_KEY as a Runtime secret on the production Worker (recommended), or use SUPABASE_SERVICE_ROLE_KEY. This is a one-time server setting.",
     }, { status: 503 });
   }
 
