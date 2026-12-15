@@ -74,12 +74,17 @@ export function CatalogueImageUploader() {
         const body = new FormData();
         body.append("file", uploadFile, uploadFile.name);
         const response = await fetch("/api/catalogue-images/upload", { method: "POST", body });
-        const payload = await response.json() as { ok?: boolean; error?: string };
+        const payload = await response.json() as { ok?: boolean; error?: string; code?: string };
         nextResults.push({
           name: file.name,
           ok: response.ok && payload.ok === true,
           message: response.ok ? "Uploaded" : payload.error ?? "Upload failed",
         });
+        // A missing server credential affects every file. Stop immediately instead
+        // of sending the same doomed request for the remaining 49 images.
+        if (response.status === 503 && payload.code === "SUPABASE_KEY_MISSING") {
+          break;
+        }
       } catch (err) {
         nextResults.push({
           name: file.name,
