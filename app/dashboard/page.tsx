@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { isValidSession, SESSION_COOKIE } from "@/lib/password-session";
 import { SignOutButton } from "@/components/sign-out-button";
+import { StorageUsageMonitor } from "@/components/storage-usage-monitor";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export default async function DashboardPage() {
             <p>Password access is active. Your session is protected by a secure, signed cookie.</p>
           </div>
         </div>
+        <StorageUsageMonitor />
       </section>
     </main>
   );
