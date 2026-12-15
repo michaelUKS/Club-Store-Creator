@@ -4,7 +4,6 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { isValidSession, SESSION_COOKIE } from "@/lib/password-session";
 import { SignOutButton } from "@/components/sign-out-button";
 import { CatalogueImageUploader } from "@/components/catalogue-image-uploader";
-import { StorageUsageMonitor } from "@/components/storage-usage-monitor";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +26,6 @@ export default async function CatalogueImageUploadPage() {
         <a className="brand" href="/dashboard">Club Store Creator</a>
         <div className="header-actions"><a href="/dashboard" className="header-link">Dashboard</a><SignOutButton /></div>
       </header>
-      <div className="dashboard-content"><StorageUsageMonitor /></div>
       <CatalogueImageUploader />
     </main>
   );
