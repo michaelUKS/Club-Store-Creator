@@ -334,7 +334,6 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 .generated-garment-placeholder { display:grid; width:100%; height:100%; place-items:center; color:#536071; font-size:11px; text-align:center; }
 .generated-garment-art { position:absolute; z-index:1; top:31%; left:50%; width:39%; aspect-ratio:360 / 260; height:auto; transform:translateX(-50%) perspective(500px) rotateX(-2deg) rotateZ(-.35deg); pointer-events:none; }
 .generated-garment-art svg { display:block; width:100%; height:100%; overflow:visible; opacity:.91; mix-blend-mode:multiply; filter:contrast(1.12) saturate(.94) drop-shadow(0 1px 1px rgba(0,0,0,.14)); }
-.generated-garment-art::after { position:absolute; inset:0; content:""; pointer-events:none; opacity:.16; mix-blend-mode:soft-light; background:repeating-linear-gradient(0deg,rgba(255,255,255,.32) 0,rgba(255,255,255,.32) 1px,rgba(0,0,0,.12) 2px,transparent 3px); }
 .generated-garment-art.dark-fabric svg { opacity:.94; mix-blend-mode:normal; filter:contrast(1.08) saturate(.96) drop-shadow(0 1px 2px rgba(0,0,0,.28)); }
 .generated-garment-art.chest-left { top:31%; left:38%; width:20%; aspect-ratio:360 / 260; height:auto; transform:translateX(-50%) perspective(500px) rotateX(-2deg) rotateZ(-.35deg); }
 .generated-product-copy { padding:13px; }
