@@ -324,3 +324,20 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 @media(max-width:900px){.design-template-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:720px){.studio-columns{grid-template-columns:1fr;}.club-studio-page{width:min(100% - 32px,620px);}.design-template-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.garment-choice-grid{grid-template-columns:1fr;}}
 @media(max-width:420px){.studio-colour-fields{grid-template-columns:1fr;}.studio-section-heading{align-items:start;flex-direction:column;}}
+
+
+/* Generated club product mockups */
+.generated-product-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.generated-product-card { min-width:0; overflow:hidden; border:1px solid var(--border); border-radius:13px; background:var(--surface); }
+.generated-garment-stage { position:relative; display:grid; aspect-ratio:1/1.08; place-items:center; overflow:hidden; padding:13px; background:#f4f4f0; }
+.generated-garment-photo { display:block; width:100%; height:100%; object-fit:contain; }
+.generated-garment-placeholder { display:grid; width:100%; height:100%; place-items:center; color:#536071; font-size:11px; text-align:center; }
+.generated-garment-art { position:absolute; top:35%; left:50%; width:37%; height:18%; transform:translateX(-50%); pointer-events:none; }
+.generated-garment-art.chest-left { top:35%; left:37%; width:19%; height:13%; }
+.generated-product-copy { padding:13px; }
+.generated-product-copy strong { display:block; font-size:12px; line-height:1.45; }
+.generated-product-copy p { margin:6px 0 10px; color:var(--muted); font-size:10px; }
+.generated-product-copy .generated-product-swatches { display:flex; }
+.generated-product-copy .generated-product-swatches span { width:17px; height:17px; border:1px solid rgba(255,255,255,.2); border-radius:50%; }
+@media (max-width:850px) { .generated-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:520px) { .generated-product-grid { grid-template-columns:1fr; } }
