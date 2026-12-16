@@ -344,3 +344,14 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 .generated-product-copy .generated-product-swatches span { width:17px; height:17px; border:1px solid rgba(255,255,255,.2); border-radius:50%; }
 @media (max-width:850px) { .generated-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:520px) { .generated-product-grid { grid-template-columns:1fr; } }
+
+
+/* Larger design studio previews for closer artwork inspection */
+.design-template-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.design-preview { aspect-ratio:1.25; padding:18px; }
+.design-art { width:100%; height:100%; }
+.design-template-copy { padding:15px 16px 17px; }
+.design-template-copy strong { font-size:14px; }
+.design-template-copy p { min-height:0; font-size:11px; line-height:1.55; }
+@media(max-width:900px){.design-template-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:520px){.design-template-grid{grid-template-columns:1fr;}.design-preview{aspect-ratio:1.35;}}
