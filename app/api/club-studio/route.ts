@@ -1,0 +1,91 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { createClient } from "@supabase/supabase-js";
+import { isValidSession, SESSION_COOKIE } from "@/lib/password-session";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function setting(name: string) {
+  let env: Record<string, unknown> = {};
+  try { env = getCloudflareContext().env as Record<string, unknown>; } catch {}
+  const value = env[name];
+  return (typeof value === "string" && value) || process.env[name] || "";
+}
+async function db() {
+  const secret = setting("SUPABASE_SECRET_KEY") || setting("SUPABASE_SERVICE_ROLE_KEY");
+  if (!secret) throw new Error("Supabase server key is missing from the production Worker runtime secrets.");
+  return createClient(setting("NEXT_PUBLIC_SUPABASE_URL") || "https://rdkuvojbiqmqeqfyeato.supabase.co", secret, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+async function authorised() {
+  const jar = await cookies();
+  return isValidSession(jar.get(SESSION_COOKIE)?.value, setting("CLUB_STORE_SESSION_SECRET"));
+}
+const designs: Record<string, string> = {
+  "club-classic": "Club Classic", "roundel": "The Roundel", "bold-stack": "Bold Stack", "varsity": "Varsity", "heritage": "Heritage", "minimal": "Minimal Chest", "colour-block": "Colour Block", "established": "Established", "community": "Community", "monogram": "Monogram"
+};
+
+export async function GET() {
+  if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  try {
+    const supabase = await db();
+    const [clubs, garments, generated] = await Promise.all([
+      supabase.from("clubs").select("*").order("club_name"),
+      supabase.from("catalogue_products").select("id,product_code,brand,product_name,category").eq("active", true).order("category").order("product_name"),
+      supabase.from("club_design_products").select("*,clubs(club_name),catalogue_products(product_code,product_name)").order("created_at", { ascending: false }).limit(100)
+    ]);
+    if (clubs.error) throw clubs.error;
+    if (garments.error) throw garments.error;
+    if (generated.error) throw generated.error;
+    return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generated.data ?? [] });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not load club studio." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
+  try {
+    const supabase = await db();
+    if (body.action === "save_club") {
+      const clubName = String(body.club_name ?? "").trim().slice(0, 100);
+      const primary = String(body.primary_colour ?? "");
+      const secondary = String(body.secondary_colour ?? "");
+      if (!clubName) return NextResponse.json({ error: "Enter a club name." }, { status: 400 });
+      if (!/^#[0-9A-Fa-f]{6}$/.test(primary) || !/^#[0-9A-Fa-f]{6}$/.test(secondary)) return NextResponse.json({ error: "Choose valid primary and secondary colours." }, { status: 400 });
+      const id = typeof body.id === "string" ? body.id : "";
+      const values = { club_name: clubName, primary_colour: primary.toUpperCase(), secondary_colour: secondary.toUpperCase(), updated_at: new Date().toISOString() };
+      const result = id
+        ? await supabase.from("clubs").update(values).eq("id", id).select("*").single()
+        : await supabase.from("clubs").insert(values).select("*").single();
+      if (result.error) throw result.error;
+      return NextResponse.json({ club: result.data });
+    }
+    if (body.action === "create_products") {
+      const clubId = String(body.club_id ?? "");
+      const designIds = Array.isArray(body.design_ids) ? body.design_ids.filter((id): id is string => typeof id === "string" && !!designs[id]) : [];
+      const productCodes = Array.isArray(body.product_codes) ? body.product_codes.filter((code): code is string => typeof code === "string" && /^[A-Z0-9]{3,12}$/.test(code)) : [];
+      if (!clubId || !designIds.length || !productCodes.length) return NextResponse.json({ error: "Choose a saved club, at least one design and at least one garment." }, { status: 400 });
+      const { data: club, error: clubError } = await supabase.from("clubs").select("*").eq("id", clubId).single();
+      if (clubError || !club) throw clubError ?? new Error("Club not found.");
+      const { data: garments, error: garmentError } = await supabase.from("catalogue_products").select("id,product_code,product_name,category").in("product_code", productCodes).eq("active", true);
+      if (garmentError) throw garmentError;
+      const rows = (garments ?? []).flatMap((garment) => designIds.map((designId) => ({
+        club_id: club.id, catalogue_product_id: garment.id, design_id: designId, design_name: designs[designId],
+        product_title: club.club_name + " " + garment.product_name + " - " + designs[designId],
+        primary_colour: club.primary_colour, secondary_colour: club.secondary_colour,
+        design_text: club.club_name
+      })));
+      if (!rows.length) return NextResponse.json({ error: "No active garments matched the selection." }, { status: 400 });
+      const { data, error } = await supabase.from("club_design_products").insert(rows).select("*");
+      if (error) throw error;
+      return NextResponse.json({ products: data ?? [] });
+    }
+    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Could not save your changes." }, { status: 500 });
+  }
+}
