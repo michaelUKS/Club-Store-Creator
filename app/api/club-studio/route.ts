@@ -7,7 +7,15 @@ import { isValidSession, SESSION_COOKIE } from "@/lib/password-session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function errorMessage(error: unknown) {\n  if (error && typeof error === "object") {\n    const e = error as { message?: string; details?: string; hint?: string; code?: string };\n    return [e.message, e.details, e.hint, e.code ? `(${e.code})` : ""].filter(Boolean).join(" · ") || JSON.stringify(error);\n  }\n  return error instanceof Error ? error.message : String(error);\n}\n\nfunction setting(name: string) {
+function errorMessage(error: unknown) {
+  if (error && typeof error === "object") {
+    const e = error as { message?: string; details?: string; hint?: string; code?: string };
+    return [e.message, e.details, e.hint, e.code ? `(${e.code})` : ""].filter(Boolean).join(" · ") || JSON.stringify(error);
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+function setting(name: string) {
   let env: Record<string, unknown> = {};
   try { env = getCloudflareContext().env as Record<string, unknown>; } catch {}
   const value = env[name];
