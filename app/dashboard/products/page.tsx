@@ -1,0 +1,28 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { isValidSession, SESSION_COOKIE } from "@/lib/password-session";
+import { SignOutButton } from "@/components/sign-out-button";
+import { ProductManager } from "@/components/product-manager";
+
+export const dynamic = "force-dynamic";
+
+export default async function ProductManagementPage() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  let workerSecret = "";
+  try {
+    const workerEnv = getCloudflareContext().env as Record<string, unknown>;
+    if (typeof workerEnv.CLUB_STORE_SESSION_SECRET === "string") workerSecret = workerEnv.CLUB_STORE_SESSION_SECRET;
+  } catch {}
+  const sessionSecret = workerSecret || process.env.CLUB_STORE_SESSION_SECRET || "";
+  if (!(await isValidSession(token, sessionSecret))) redirect("/login");
+
+  return <main className="dashboard-shell">
+    <header className="dashboard-header">
+      <a className="brand" href="/dashboard">Club Store Creator</a>
+      <div className="header-actions"><a href="/dashboard" className="header-link">Dashboard</a><SignOutButton /></div>
+    </header>
+    <ProductManager />
+  </main>;
+}
