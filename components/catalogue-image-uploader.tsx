@@ -1,26 +1,19 @@
 "use client";
-
 import { useRef, useState } from "react";
 
 type UploadResult = { name: string; ok: boolean; message: string };
-type ImageIdentity = { code: string; view: "front" | "back" };
-
-const allowedCodes = new Set([
-  "ACW", "AIR", "BOT", "BPI", "BUR", "COR", "DBK", "DSN", "DUL", "ERG",
-  "FIR", "HEA", "HPK", "KEL", "MOC", "NFN", "NTS", "OCR", "PUR", "ROY",
-  "SAP", "SDC", "SEF", "SKY", "SNY",
-]);
+type ImageIdentity = { productCode: string; colourCode: string; view: "front" | "back" };
 const supportedImage = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+const MAX_ZIP_SIZE = 100 * 1024 * 1024;
 
 function identifyImage(filename: string): ImageIdentity | null {
-  const match = /^(?:AT001[\s_-]+)?([A-Z]{3})[\s_-]+(FRONT|BACK)\.(?:jpe?g|png|webp|gif|bmp|avif)$/i.exec(filename);
+  const base = filename.split(/[\\/]/).pop() ?? filename;
+  const match = /^([A-Z0-9]{3,12})[\s_-]+([A-Z0-9]{2,6})[\s_-]+(FRONT|BACK)\.(?:jpe?g|png|webp|gif|bmp|avif)$/i.exec(base);
   if (!match) return null;
-  const code = match[1].toUpperCase();
-  if (!allowedCodes.has(code)) return null;
-  return { code, view: match[2].toLowerCase() as "front" | "back" };
+  return { productCode: match[1].toUpperCase(), colourCode: match[2].toUpperCase(), view: match[3].toLowerCase() as "front" | "back" };
 }
 
-async function convertToWebp(file: File): Promise<Blob> {
+async function convertToWebp(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   try {
     const canvas = document.createElement("canvas");
@@ -32,134 +25,138 @@ async function convertToWebp(file: File): Promise<Blob> {
     return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("This image format could not be converted by your browser.")), "image/webp", 0.9);
     });
-  } finally {
-    bitmap.close();
+  } finally { bitmap.close(); }
+}
+
+async function extractZip(zipFile: File): Promise<Array<{ name: string; blob: Blob }>> {
+  if (zipFile.size > MAX_ZIP_SIZE) throw new Error("The ZIP is larger than the 100 MB limit.");
+  const buffer = await zipFile.arrayBuffer();
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const minEocd = Math.max(0, bytes.length - 65557);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= minEocd; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   }
+  if (eocd < 0) throw new Error("This does not appear to be a valid ZIP file.");
+  const entryCount = view.getUint16(eocd + 10, true);
+  let cursor = view.getUint32(eocd + 16, true);
+  const extracted: Array<{ name: string; blob: Blob }> = [];
+  for (let entry = 0; entry < entryCount; entry++) {
+    if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("The ZIP contains an unsupported directory format.");
+    const flags = view.getUint16(cursor + 8, true);
+    const method = view.getUint16(cursor + 10, true);
+    const compressedSize = view.getUint32(cursor + 20, true);
+    const nameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const localOffset = view.getUint32(cursor + 42, true);
+    const name = new TextDecoder().decode(bytes.slice(cursor + 46, cursor + 46 + nameLength));
+    cursor += 46 + nameLength + extraLength + commentLength;
+    if (name.endsWith("/") || !supportedImage.test(name) || (flags & 1) !== 0) continue;
+    if (compressedSize === 0xffffffff || localOffset === 0xffffffff) throw new Error("ZIP64 archives are not supported yet.");
+    if (!identifyImage(name) || view.getUint32(localOffset, true) !== 0x04034b50) continue;
+    const dataStart = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
+    const compressed = bytes.slice(dataStart, dataStart + compressedSize);
+    let blob: Blob;
+    if (method === 0) blob = new Blob([compressed]);
+    else if (method === 8) blob = await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw" as CompressionFormat))).blob();
+    else continue;
+    extracted.push({ name, blob });
+  }
+  return extracted;
 }
 
 export function CatalogueImageUploader() {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<File[]>([]);
+  const [zipFile, setZipFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(0);
+  const [total, setTotal] = useState(0);
   const [results, setResults] = useState<UploadResult[]>([]);
   const [error, setError] = useState("");
 
-  function onFilesSelected(event: React.ChangeEvent<HTMLInputElement>) {
-    const selected = Array.from(event.target.files ?? []);
-    const valid = selected.filter((file) => supportedImage.test(file.name) && identifyImage(file.name));
-    setFiles(valid);
-    setCompleted(0);
-    setResults([]);
-    setError(selected.length === 0 ? "" : valid.length === 0
-      ? "No recognised product images were found. Filenames should look like AT001 KEL FRONT.jpg or KEL-front.webp."
-      : "");
+  function onFileSelected(event: React.ChangeEvent<HTMLInputElement>) {
+    const selected = event.target.files?.[0] ?? null;
+    setZipFile(selected && /\.zip$/i.test(selected.name) ? selected : null);
+    setResults([]); setCompleted(0); setTotal(0);
+    setError(selected && !/\.zip$/i.test(selected.name) ? "Please choose a PenCarrie ZIP file." : "");
     event.target.value = "";
   }
 
-  async function uploadFolder() {
-    if (files.length === 0 || busy) return;
-    setBusy(true);
-    setCompleted(0);
-    setResults([]);
-    setError("");
+  async function uploadZip() {
+    if (!zipFile || busy) return;
+    setBusy(true); setCompleted(0); setTotal(0); setResults([]); setError("");
     const nextResults: UploadResult[] = [];
-
-    for (const file of files) {
-      const identity = identifyImage(file.name);
-      if (!identity) continue;
-      try {
-        const webp = await convertToWebp(file);
-        const uploadFile = new File([webp], `${identity.code}-${identity.view}.webp`, { type: "image/webp" });
-        const body = new FormData();
-        body.append("file", uploadFile, uploadFile.name);
-        const response = await fetch("/api/catalogue-images/upload", { method: "POST", body });
-        const payload = await response.json() as { ok?: boolean; error?: string; code?: string };
-        nextResults.push({
-          name: file.name,
-          ok: response.ok && payload.ok === true,
-          message: response.ok ? "Uploaded" : payload.error ?? "Upload failed",
-        });
-        // A missing server credential affects every file. Stop immediately instead
-        // of sending the same doomed request for the remaining 49 images.
-        if (response.status === 503 && payload.code === "SUPABASE_KEY_MISSING") {
-          break;
-        }
-      } catch (err) {
-        nextResults.push({
-          name: file.name,
-          ok: false,
-          message: err instanceof Error ? err.message : "Could not process this image.",
-        });
+    try {
+      const entries = await extractZip(zipFile);
+      const unique = new Map<string, { name: string; blob: Blob; identity: ImageIdentity }>();
+      for (const entry of entries) {
+        const identity = identifyImage(entry.name);
+        if (!identity) continue;
+        const key = identity.productCode + "/" + identity.colourCode + "-" + identity.view;
+        if (!unique.has(key)) unique.set(key, { ...entry, identity });
       }
-      setResults([...nextResults]);
-      setCompleted(nextResults.length);
-    }
+      const images = Array.from(unique.values());
+      setTotal(images.length);
+      if (images.length === 0) { setError("No recognised product photographs were found. Expected filenames such as AT001 KEL FRONT.jpg."); return; }
 
-    setBusy(false);
+      for (const entry of images) {
+        try {
+          const webp = await convertToWebp(entry.blob);
+          const filename = entry.identity.colourCode + "-" + entry.identity.view + ".webp";
+          const body = new FormData();
+          body.append("file", new File([webp], filename, { type: "image/webp" }));
+          body.append("productCode", entry.identity.productCode);
+          body.append("colourCode", entry.identity.colourCode);
+          const response = await fetch("/api/catalogue-images/upload", { method: "POST", body });
+          const payload = await response.json() as { ok?: boolean; error?: string; code?: string };
+          nextResults.push({ name: entry.name, ok: response.ok && payload.ok === true, message: response.ok ? "Uploaded" : payload.error ?? "Upload failed" });
+          setResults([...nextResults]); setCompleted(nextResults.length);
+          if (response.status === 503 && payload.code === "SUPABASE_KEY_MISSING") break;
+        } catch (err) {
+          nextResults.push({ name: entry.name, ok: false, message: err instanceof Error ? err.message : "Could not process this image." });
+          setResults([...nextResults]); setCompleted(nextResults.length);
+        }
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : "The ZIP could not be processed."); }
+    finally { setBusy(false); }
   }
 
   const succeeded = results.filter((item) => item.ok).length;
   const failed = results.filter((item) => !item.ok).length;
-
   return (
     <section className="upload-page">
       <a className="header-link upload-back" href="/dashboard/catalogue">← Back to product catalogue</a>
       <p className="eyebrow">PRODUCT CATALOGUE · IMAGE MANAGEMENT</p>
-      <h1>Upload product photographs</h1>
-      <p className="muted upload-intro">Choose the extracted folder containing your product photographs. Common image formats are accepted and converted automatically for the catalogue.</p>
-
+      <h1>Import product photographs</h1>
+      <p className="muted upload-intro">Upload a PenCarrie ZIP directly. The app extracts photographs, recognises product codes, colours and front/back views, converts images to WebP and saves them to the catalogue.</p>
       <div className="upload-instructions">
-        <h2>Before you start</h2>
+        <h2>How it works</h2>
         <ol>
-          <li>Extract the PenCarrie image ZIP file.</li>
-          <li>Choose the folder containing the images (JPG, JPEG, PNG, WebP and other common formats are supported).</li>
-          <li>Filenames need the product colour code and view, for example <strong>AT001 KEL FRONT.jpg</strong> or <strong>KEL-back.png</strong>.</li>
-          <li>Images are matched to their colour codes and front/back views automatically.</li>
+          <li>Download the product image ZIP from PenCarrie.</li>
+          <li>Select the ZIP below — there is no need to extract it first.</li>
+          <li>The importer reads filenames such as <strong>AT001 KEL FRONT.jpg</strong> and matches the product, colour and view.</li>
+          <li>Images upload individually, so failed images can be retried without restarting the whole batch.</li>
         </ol>
       </div>
-
-      <input
-        ref={inputRef}
-        className="visually-hidden"
-        type="file"
-        accept="image/*"
-        multiple
-        onChange={onFilesSelected}
-        onClick={(event) => {
-          const input = event.currentTarget;
-          input.setAttribute("webkitdirectory", "");
-          input.setAttribute("directory", "");
-        }}
-      />
-
+      <input ref={inputRef} className="visually-hidden" type="file" accept=".zip,application/zip" onChange={onFileSelected} />
       <div className="upload-actions">
-        <button className="button button-secondary" type="button" onClick={() => inputRef.current?.click()} disabled={busy}>Choose image folder</button>
-        <span className="muted">{files.length ? `${files.length} recognised product images selected` : "No folder selected yet"}</span>
+        <button className="button button-secondary" type="button" onClick={() => inputRef.current?.click()} disabled={busy}>Choose PenCarrie ZIP</button>
+        <span className="muted">{zipFile ? zipFile.name : "No ZIP selected"}</span>
       </div>
-
-      {files.length > 0 && (
-        <div className="upload-selection">
-          <div className="upload-selection-heading"><strong>Selected images</strong><span>{files.length} files</span></div>
-          <div className="upload-file-list">{files.slice(0, 6).map((file) => <span key={file.webkitRelativePath || file.name}>{file.name}</span>)}{files.length > 6 && <span>and {files.length - 6} more…</span>}</div>
-          <button className="button button-primary" type="button" onClick={uploadFolder} disabled={busy || files.length === 0}>
-            {busy ? `Uploading… ${completed} / ${files.length}` : "Upload photographs"}
-          </button>
-        </div>
-      )}
-
-      {busy && <div className="upload-progress" role="status"><span style={{ width: `${files.length ? completed / files.length * 100 : 0}%` }} /></div>}
-      {results.length > 0 && (
-        <div className="upload-results" aria-live="polite">
-          <h2>Upload results</h2>
-          <p className="muted">{succeeded} uploaded · {failed} failed</p>
-          {results.filter((item) => !item.ok).map((item) => <p className="form-message form-error" key={item.name}><strong>{item.name}:</strong> {item.message}</p>)}
-          {!busy && failed === 0 && succeeded === 50 && <p className="form-message form-success">All 50 product photographs are uploaded. Open the catalogue to view them.</p>}
-          {!busy && failed === 0 && succeeded !== 50 && <p className="form-message form-success">{succeeded} photographs uploaded successfully.</p>}
-        </div>
-      )}
+      {zipFile && <div className="upload-selection">
+        <div className="upload-selection-heading"><strong>Selected archive</strong><span>{(zipFile.size / 1024 / 1024).toFixed(1)} MB</span></div>
+        <button className="button button-primary" type="button" onClick={uploadZip} disabled={busy}>{busy ? "Importing… " + completed + (total ? " / " + total : "") : "Import photographs"}</button>
+      </div>}
+      {busy && <div className="upload-progress" role="status"><span style={{ width: (total ? completed / total * 100 : 0) + "%" }} /></div>}
+      {results.length > 0 && <div className="upload-results" aria-live="polite">
+        <h2>Import results</h2><p className="muted">{succeeded} uploaded · {failed} failed</p>
+        {results.filter((item) => !item.ok).map((item) => <p className="form-message form-error" key={item.name}><strong>{item.name}:</strong> {item.message}</p>)}
+        {!busy && failed === 0 && <p className="form-message form-success">{succeeded} product photographs uploaded successfully.</p>}
+      </div>}
       {error && <p className="form-message form-error">{error}</p>}
-      <p className="upload-security-note">Uploads are restricted to your signed-in workspace and approved AT001 image filenames. Images are converted to WebP before being saved. No public upload permission is enabled on Storage.</p>
+      <p className="upload-security-note">Only signed-in workspace users can upload. The Supabase secret remains server-side; no public Storage upload permission is enabled.</p>
     </section>
   );
 }
