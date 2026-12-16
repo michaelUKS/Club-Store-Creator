@@ -4,20 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 
 type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
-type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; created_at: string; clubs?: { club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
+type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; drawstrings_url?: string | null; print_x?: number; print_y?: number; print_scale?: number; created_at: string; clubs?: { club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
 type Design = { id: string; name: string; strap: string; detail: string };
-const designs: Design[] = [
-  { id: "club-classic", name: "Club Classic", strap: "EST. 20XX · FOOTBALL CLUB", detail: "A clean, traditional club identity with a strong central name." },
-  { id: "roundel", name: "The Roundel", strap: "OFFICIAL CLUB SUPPORTERS", detail: "Circular crest-inspired typography without needing a badge." },
-  { id: "bold-stack", name: "Echo Type", strap: "REPEATED CLUB WORDMARK", detail: "A layered oversized typographic print with alternating outline and solid lettering, finished with a custom club shield." },
-  { id: "varsity", name: "Varsity", strap: "ATHLETIC DEPT. · 01", detail: "College-inspired lettering and a big initial." },
-  { id: "heritage", name: "Heritage", strap: "FOUNDED · COMMUNITY · PRIDE", detail: "A restrained heritage layout with a date-style footer." },
-  { id: "minimal", name: "Minimal Chest", strap: "CLUB · EST. 20XX", detail: "A small left-chest print with a simple underline." },
-  { id: "colour-block", name: "Colour Block", strap: "ONE CLUB · ONE FAMILY", detail: "Strong geometric blocks using both club colours." },
-  { id: "established", name: "Established", strap: "ESTABLISHED · FOOTBALL CLUB", detail: "A bold established-style lockup with a prominent year placeholder." },
-  { id: "community", name: "Community", strap: "MORE THAN A CLUB", detail: "A positive community message with the club name as the focus." },
-  { id: "monogram", name: "Monogram", strap: "CLUB GOODS · SUPPORTER RANGE", detail: "An oversized initial paired with a compact club wordmark." }
-];
+const designs: Design[] = [\n  { id: "bold-stack", name: "Echo Type", strap: "REPEATED CLUB WORDMARK", detail: "Five bold repeated club-name lines with alternating outline and solid lettering." }\n];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
 
 function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string; established_year: string }; small?: boolean; garmentTone?: "light" | "dark" | "unknown" }) {
@@ -58,7 +47,7 @@ export function ClubStudio() {
   const [club, setClub] = useState(initialClub);
   const [editingId, setEditingId] = useState("");
   const [selectedClubId, setSelectedClubId] = useState("");
-  const [selectedDesigns, setSelectedDesigns] = useState<string[]>(() => designs.map(design => design.id));
+  const [selectedDesigns, setSelectedDesigns] = useState<string[]>(["bold-stack"]);
   const [selectedGarments, setSelectedGarments] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -101,7 +90,7 @@ export function ClubStudio() {
   }
   function toggleDesign(id: string) { setSelectedDesigns(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]); }
   function toggleGarment(code: string) { setSelectedGarments(current => current.includes(code) ? current.filter(x => x !== code) : [...current, code]); }
-  async function createProducts() {
+  function placementFor(item: Generated) { return placementDrafts[item.id] ?? { x: item.print_x ?? 50, y: item.print_y ?? 31, scale: item.print_scale ?? 42 }; }\n  const [placementDrafts, setPlacementDrafts] = useState<Record<string, { x: number; y: number; scale: number }>>({});\n  function changePlacement(item: Generated, key: "x" | "y" | "scale", value: number) { const current = placementFor(item); setPlacementDrafts(all => ({ ...all, [item.id]: { ...current, [key]: value } })); }\n  async function savePlacement(item: Generated) { const placement = placementFor(item); setSaving(true); setError(""); setMessage(""); try { const response = await fetch("/api/club-studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "update_placement", product_id: item.id, ...placement }) }); const data = await response.json() as { error?: string }; if (!response.ok) throw new Error(data.error || "Could not save print placement."); setGenerated(all => all.map(row => row.id === item.id ? { ...row, print_x: placement.x, print_y: placement.y, print_scale: placement.scale } : row)); setPlacementDrafts(all => { const next = { ...all }; delete next[item.id]; return next; }); setMessage("Print placement saved."); } catch (e) { setError(e instanceof Error ? e.message : "Could not save print placement."); } finally { setSaving(false); } }\n  async function createProducts() {
     if (!selectedClubId) { setError("Save the club details first."); return; }
     setSaving(true); setError(""); setMessage("");
     try {
@@ -136,7 +125,7 @@ export function ClubStudio() {
     </div>
 
     <section className="studio-section">
-      <div className="studio-section-heading"><div><p className="eyebrow">STEP 02</p><h2>Choose a design template</h2><p className="muted">Ten starting points. Select one or several to create a range.</p></div><span className="selection-count">{selectedDesigns.length} selected</span></div>
+      <div className="studio-section-heading"><div><p className="eyebrow">STEP 02</p><h2>Choose a design template</h2><p className="muted">We are starting with Echo Type. We will add further designs once its placement and print quality are right.</p></div><span className="selection-count">{selectedDesigns.length} selected</span></div>
       <div className="design-template-grid">{designs.map((design, index) => <article className={selectedDesigns.includes(design.id) ? "design-template selected" : "design-template"} key={design.id}>
         <button className="design-select" type="button" onClick={() => toggleDesign(design.id)} aria-pressed={selectedDesigns.includes(design.id)}><span className="design-number">{String(index+1).padStart(2,"0")}</span><span className="design-check">{selectedDesigns.includes(design.id) ? "✓" : "+"}</span></button>
         <div className="design-preview"><DesignArtwork design={design} club={previewClub}/></div>
@@ -155,14 +144,14 @@ export function ClubStudio() {
 
     <section className="studio-section generated-section"><div className="studio-section-heading"><div><p className="eyebrow">YOUR RANGE</p><h2>Created products <span className="manager-count">{generated.length}</span></h2></div></div>
       {generated.length ? <div className="generated-product-grid">{generated.map(item => {
-        const itemDesign = designs.find(design => design.id === item.design_id) ?? designs.find(design => design.name === item.design_name) ?? designs[0];
+        const itemDesign = designs[0];\n        const placement = placementFor(item);
         const itemClub = { club_name: item.clubs?.club_name ?? "Club", primary_colour: item.primary_colour, secondary_colour: item.secondary_colour, established_year: item.established_year ? String(item.established_year) : "" };
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
             {item.image_url ? <img className="generated-garment-photo" src={item.image_url} alt={item.product_title + " blank garment"} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
             <div className={"generated-garment-art" + (item.design_id === "minimal" ? " chest-left" : "") + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")}><DesignArtwork design={itemDesign} club={itemClub} small garmentTone={/(?:ACW|WHT|WHI|WHITE|NAT|CRM)-front\.webp$/i.test(item.image_url ?? "") ? "light" : /(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? "dark" : "unknown"} /></div>
           </div>
-          <div className="generated-product-copy"><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div></div>
+          <div className="generated-product-copy"><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div><div className="print-placement-controls"><strong>Print placement</strong><label>Horizontal <input type="range" min="20" max="80" value={placement.x} onChange={e => changePlacement(item,"x",Number(e.target.value))}/><span>{placement.x}%</span></label><label>Vertical <input type="range" min="12" max="75" value={placement.y} onChange={e => changePlacement(item,"y",Number(e.target.value))}/><span>{placement.y}%</span></label><label>Size <input type="range" min="15" max="70" value={placement.scale} onChange={e => changePlacement(item,"scale",Number(e.target.value))}/><span>{placement.scale}%</span></label><button className="button button-secondary" type="button" disabled={saving} onClick={() => void savePlacement(item)}>Save placement</button></div></div>
         </article>;
       })}</div> : <p className="muted">No products created yet. Save a club, choose a design and select a garment above.</p>}
     </section>
