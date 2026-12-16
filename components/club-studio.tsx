@@ -152,7 +152,7 @@ export function ClubStudio() {
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
             {item.image_url ? <img className="generated-garment-photo" src={item.image_url} alt={item.product_title + " blank garment"} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
-            <div className={"generated-garment-art" + (item.design_id === "minimal" ? " chest-left" : "")}><DesignArtwork design={itemDesign} club={itemClub} small /></div>
+            <div className={"generated-garment-art" + (item.design_id === "minimal" ? " chest-left" : "") + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")}><DesignArtwork design={itemDesign} club={itemClub} small /></div>
           </div>
           <div className="generated-product-copy"><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div></div>
         </article>;
