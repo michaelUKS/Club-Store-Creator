@@ -128,12 +128,14 @@ export function CatalogueImageUploader() {
   }
 
   const succeeded = results.filter((item) => item.ok).length;
-  const failed = results.filter((item) => !item.ok).length;\n  const attachedProducts = Array.from(new Set(results.filter((item) => item.ok).map((item) => item.productCode)));
+  const failed = results.filter((item) => !item.ok).length;
+  const attachedProducts = Array.from(new Set(results.filter((item) => item.ok).map((item) => item.productCode)));
   return (
     <section className="upload-page">
       <a className="header-link upload-back" href="/dashboard/catalogue">← Back to product catalogue</a>
       <p className="eyebrow">PRODUCT CATALOGUE · IMAGE MANAGEMENT</p>
-      <h1>Import product photographs</h1>\n      <p className="muted upload-intro">Each image is attached to its product using the supplier product code in its filename. For example, files beginning <strong>GD57</strong> are saved against the GD57 hoodie, not the T-shirt.</p>
+      <h1>Import product photographs</h1>
+      <p className="muted upload-intro">Each image is attached to its product using the supplier product code in its filename. For example, files beginning <strong>GD57</strong> are saved against the GD57 hoodie, not the T-shirt.</p>
       <p className="muted upload-intro">Upload a PenCarrie ZIP directly. The app extracts photographs, recognises product codes, colours and front/back views, converts images to WebP and saves them to the catalogue.</p>
       <div className="upload-instructions">
         <h2>How it works</h2>
@@ -161,7 +163,8 @@ export function CatalogueImageUploader() {
       </div>}
       {busy && <div className="upload-progress" role="status"><span style={{ width: (total ? completed / total * 100 : 0) + "%" }} /></div>}
       {results.length > 0 && <div className="upload-results" aria-live="polite">
-        <h2>Import results</h2><p className="muted">{succeeded} uploaded · {failed} failed</p>\n        {attachedProducts.length > 0 && <p className="form-message form-success">Images attached to product code{attachedProducts.length === 1 ? "" : "s"}: <strong>{attachedProducts.join(", ")}</strong>. The catalogue uses this product code to display the photographs.</p>}
+        <h2>Import results</h2><p className="muted">{succeeded} uploaded · {failed} failed</p>
+        {attachedProducts.length > 0 && <p className="form-message form-success">Images attached to product code{attachedProducts.length === 1 ? "" : "s"}: <strong>{attachedProducts.join(", ")}</strong>. The catalogue uses this product code to display the photographs.</p>}
         {results.filter((item) => !item.ok).map((item) => <p className="form-message form-error" key={item.name}><strong>{item.name}:</strong> {item.message}</p>)}
         {!busy && failed === 0 && <p className="form-message form-success">{succeeded} product photographs uploaded successfully.</p>}
       </div>}
