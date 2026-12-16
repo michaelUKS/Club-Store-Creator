@@ -46,7 +46,7 @@ export async function GET() {
     if (generated.error) throw generated.error;
     const generatedRows = generated.data ?? [];
     const folders = [...new Set(generatedRows.map((item: any) => item.catalogue_products?.image_folder).filter((folder: unknown): folder is string => typeof folder === "string" && !!folder))];
-    const imageByFolder: Record<string, string> = {};
+    const imageByFolder: Record<string, string> = {};\n    const drawstringsByFolder: Record<string, string> = {};
     await Promise.all(folders.map(async (folder) => {
       const { data: files } = await supabase.storage.from("product-catalogue").list(folder, { limit: 100, sortBy: { column: "name", order: "asc" } });
       const frontFiles = (files ?? []).filter((file) => /-front\.webp$/i.test(file.name));
@@ -56,7 +56,7 @@ export async function GET() {
     }));
     const generatedWithImages = generatedRows.map((item: any) => ({
       ...item,
-      image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null
+      image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,\n      drawstrings_url: item.catalogue_products?.image_folder ? drawstringsByFolder[item.catalogue_products.image_folder] ?? null : null
     }));
     return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generatedWithImages });
   } catch (error) {
