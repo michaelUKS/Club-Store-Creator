@@ -36,14 +36,16 @@ export async function GET() {
   if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   try {
     const supabase = await db();
-    const [clubs, garments, generated] = await Promise.all([
+    const [clubs, garments, generated, templatePlacements] = await Promise.all([
       supabase.from("clubs").select("*").order("club_name"),
       supabase.from("catalogue_products").select("id,product_code,brand,product_name,category").eq("active", true).order("category").order("product_name"),
-      supabase.from("club_design_products").select("*,clubs(club_name),catalogue_products(product_code,product_name,image_folder)").order("created_at", { ascending: false }).limit(100)
+      supabase.from("club_design_products").select("*,clubs(club_name),catalogue_products(product_code,product_name,image_folder)").order("created_at", { ascending: false }).limit(100),
+      supabase.from("design_template_placements").select("design_id,product_code,print_x,print_y,print_scale")
     ]);
     if (clubs.error) throw clubs.error;
     if (garments.error) throw garments.error;
     if (generated.error) throw generated.error;
+    if (templatePlacements.error) throw templatePlacements.error;
     const generatedRows = generated.data ?? [];
     const folders = [...new Set(generatedRows.map((item: any) => item.catalogue_products?.image_folder).filter((folder: unknown): folder is string => typeof folder === "string" && !!folder))];
     const imageByFolder: Record<string, string> = {};
@@ -57,11 +59,15 @@ export async function GET() {
       const selected = frontFiles.find((file) => file.name === preferred) ?? frontFiles[0];
       if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
     }));
-    const generatedWithImages = generatedRows.map((item: any) => ({
+    const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
+    const generatedWithImages = generatedRows.map((item: any) => {
+      const shared = placementByTemplate.get(item.design_id + ":" + item.catalogue_products?.product_code) as any;
+      return ({
       ...item,
+      ...(shared ? { print_x: shared.print_x, print_y: shared.print_y, print_scale: shared.print_scale } : {}),
       image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
       drawstrings_url: item.catalogue_products?.image_folder ? drawstringsByFolder[item.catalogue_products.image_folder] ?? null : null
-    }));
+    }); });
     return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generatedWithImages });
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error) || "Could not load club studio." }, { status: 500 });
@@ -91,6 +97,18 @@ export async function POST(request: Request) {
       if (result.error) throw result.error;
       return NextResponse.json({ club: result.data });
     }
+    if (body.action === "save_template_placement") {
+      const productId = String(body.product_id ?? "");
+      const x = Number(body.x), y = Number(body.y), scale = Number(body.scale);
+      if (!productId || !Number.isFinite(x) || x < 20 || x > 80 || !Number.isFinite(y) || y < 12 || y > 75 || !Number.isFinite(scale) || scale < 15 || scale > 70) return NextResponse.json({ error: "Template placement values are outside the allowed range." }, { status: 400 });
+      const { data: product, error: productError } = await supabase.from("club_design_products").select("design_id,catalogue_products(product_code)").eq("id", productId).single();
+      if (productError || !product) throw productError ?? new Error("Product not found.");
+      const garmentCode = (product as any).catalogue_products?.product_code;
+      if (!garmentCode) throw new Error("Could not identify the garment for this template.");
+      const { data, error } = await supabase.from("design_template_placements").upsert({ design_id: product.design_id, product_code: garmentCode, print_x: x, print_y: y, print_scale: scale, updated_at: new Date().toISOString() }, { onConflict: "design_id,product_code" }).select("*").single();
+      if (error) throw error;
+      return NextResponse.json({ placement: data });
+    }
     if (body.action === "update_placement") {
       const productId = String(body.product_id ?? "");
       const x = Number(body.x), y = Number(body.y), scale = Number(body.scale);
@@ -110,12 +128,18 @@ export async function POST(request: Request) {
       if (clubError || !club) throw clubError ?? new Error("Club not found.");
       const { data: garments, error: garmentError } = await supabase.from("catalogue_products").select("id,product_code,product_name,category").in("product_code", productCodes).eq("active", true);
       if (garmentError) throw garmentError;
-      const rows = (garments ?? []).flatMap((garment) => designIds.map((designId) => ({
+      const { data: sharedPlacements, error: placementError } = await supabase.from("design_template_placements").select("design_id,product_code,print_x,print_y,print_scale").in("design_id", designIds).in("product_code", productCodes);
+      if (placementError) throw placementError;
+      const placementMap = new Map((sharedPlacements ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
+      const rows = (garments ?? []).flatMap((garment) => designIds.map((designId) => {
+        const placement = placementMap.get(designId + ":" + garment.product_code) as any;
+        return ({
         club_id: club.id, catalogue_product_id: garment.id, design_id: designId, design_name: designs[designId],
         product_title: club.club_name + " " + garment.product_name + " - " + designs[designId],
         primary_colour: club.primary_colour, secondary_colour: club.secondary_colour, established_year: club.established_year,
-        design_text: club.club_name
-      })));
+        design_text: club.club_name,
+        ...(placement ? { print_x: placement.print_x, print_y: placement.print_y, print_scale: placement.print_scale } : {})
+      }); }));
       if (!rows.length) return NextResponse.json({ error: "No active garments matched the selection." }, { status: 400 });
       const { data, error } = await supabase.from("club_design_products").insert(rows).select("*");
       if (error) throw error;
