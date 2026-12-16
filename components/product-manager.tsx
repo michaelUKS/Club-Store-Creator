@@ -44,8 +44,8 @@ export function ProductManager() {
       const response = await fetch("/api/catalogue-products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       const data = await response.json() as { product?: Product; error?: string };
       if (!response.ok) throw new Error(data.error || "Could not save product.");
-      setMessage(data.product?.product_code + " saved. Its image folder is " + data.product?.image_folder + ".");
-      reset(); await loadProducts();
+      reset(); setMessage(data.product?.product_code + " saved. Its image folder is " + data.product?.image_folder + ".");
+      await loadProducts();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save product."); }
     finally { setSaving(false); }
   }
