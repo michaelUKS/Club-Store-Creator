@@ -49,7 +49,7 @@ export function ClubStudio() {
   const [club, setClub] = useState(initialClub);
   const [editingId, setEditingId] = useState("");
   const [selectedClubId, setSelectedClubId] = useState("");
-  const [selectedDesigns, setSelectedDesigns] = useState<string[]>(["club-classic"]);
+  const [selectedDesigns, setSelectedDesigns] = useState<string[]>(() => designs.map(design => design.id));
   const [selectedGarments, setSelectedGarments] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
