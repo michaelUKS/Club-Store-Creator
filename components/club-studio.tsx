@@ -63,7 +63,9 @@ export function ClubStudio() {
       const data = await response.json() as { clubs?: Club[]; garments?: Garment[]; generated?: Generated[]; error?: string };
       if (!response.ok) throw new Error(data.error || "Could not load club studio.");
       setClubs(data.clubs ?? []); setGarments(data.garments ?? []); setGenerated(data.generated ?? []);
-      const preferred = preferredClubId || selectedClubId;\n      const chosen = data.clubs?.find(c => c.id === preferred) || (!preferred ? data.clubs?.[0] : undefined);\n      if (chosen) { setSelectedClubId(chosen.id); if (!editingId || editingId === chosen.id) { setEditingId(chosen.id); setClub({ club_name: chosen.club_name, primary_colour: chosen.primary_colour, secondary_colour: chosen.secondary_colour }); } }
+      const preferred = preferredClubId || selectedClubId;
+      const chosen = data.clubs?.find(c => c.id === preferred) || (!preferred ? data.clubs?.[0] : undefined);
+      if (chosen) { setSelectedClubId(chosen.id); if (!editingId || editingId === chosen.id) { setEditingId(chosen.id); setClub({ club_name: chosen.club_name, primary_colour: chosen.primary_colour, secondary_colour: chosen.secondary_colour }); } }
       if (!selectedGarments.length && data.garments?.length) setSelectedGarments(data.garments.filter(g => ["AT001","GD57"].includes(g.product_code)).map(g => g.product_code));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load club studio."); }
     finally { setLoading(false); }
