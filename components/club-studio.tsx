@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
-type Generated = { id: string; product_title: string; design_name: string; primary_colour: string; secondary_colour: string; created_at: string; clubs?: { club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
+type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; created_at: string; clubs?: { club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
 type Design = { id: string; name: string; strap: string; detail: string };
 const designs: Design[] = [
   { id: "club-classic", name: "Club Classic", strap: "EST. 20XX · FOOTBALL CLUB", detail: "A clean, traditional club identity with a strong central name." },
@@ -146,7 +146,17 @@ export function ClubStudio() {
     </section>
 
     <section className="studio-section generated-section"><div className="studio-section-heading"><div><p className="eyebrow">YOUR RANGE</p><h2>Created products <span className="manager-count">{generated.length}</span></h2></div></div>
-      {generated.length ? <div className="generated-product-list">{generated.map(item => <article className="generated-product" key={item.id}><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div><div><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p></div></article>)}</div> : <p className="muted">No products created yet. Save a club, choose a design and select a garment above.</p>}
+      {generated.length ? <div className="generated-product-grid">{generated.map(item => {
+        const itemDesign = designs.find(design => design.id === item.design_id) ?? designs.find(design => design.name === item.design_name) ?? designs[0];
+        const itemClub = { club_name: item.clubs?.club_name ?? "Club", primary_colour: item.primary_colour, secondary_colour: item.secondary_colour, established_year: item.established_year ? String(item.established_year) : "" };
+        return <article className="generated-product-card" key={item.id}>
+          <div className="generated-garment-stage">
+            {item.image_url ? <img className="generated-garment-photo" src={item.image_url} alt={item.product_title + " blank garment"} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
+            <div className={"generated-garment-art" + (item.design_id === "minimal" ? " chest-left" : "")}><DesignArtwork design={itemDesign} club={itemClub} small /></div>
+          </div>
+          <div className="generated-product-copy"><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div></div>
+        </article>;
+      })}</div> : <p className="muted">No products created yet. Save a club, choose a design and select a garment above.</p>}
     </section>
     {loading && <p className="muted studio-loading">Loading your saved clubs and garments…</p>}
   </section>;
