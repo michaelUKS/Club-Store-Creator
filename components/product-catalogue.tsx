@@ -30,42 +30,44 @@ const colours = [
   { code: "SNY", name: "Sun Yellow", hex: "#f4d400" },
 ];
 
-const storageBase = "https://rdkuvojbiqmqeqfyeato.supabase.co/storage/v1/object/public/product-catalogue/awdis-at001";
+const hoodieColourCodes = [
+  "ACY","ASA","ASH","AZA","BLK","CHA","CHY","CNB","DCH","DHE","FCHE","FDGN","FDPR","FOR","GAR","GHE","GOL","HEL","IGN","IND","LBL","LPI","MAR","MGR","MIN","NAV","OGO","ORA","ORC","PUR","RED","ROY","SAN","SAP","SGY","SYG","SYO","VIO","WHI"
+];
 
-function ProductPhoto({ code, view }: { code: string; view: "front" | "back" }) {
+const storageRoot = "https://rdkuvojbiqmqeqfyeato.supabase.co/storage/v1/object/public/product-catalogue";
+
+function ProductPhoto({ folder, code, view, productName }: { folder: string; code: string; view: "front" | "back"; productName: string }) {
   const [failed, setFailed] = useState(false);
-  const src = `${storageBase}/${code}-${view}.webp`;
-
-  if (failed) {
-    return <div className="garment-photo-missing"><strong>Product photograph not uploaded yet</strong><span>Upload the AT001 image pack to the product-catalogue bucket to display the original PenCarrie photograph.</span></div>;
-  }
-
-  return <img className="garment-photo" src={src} alt={`AWDis AT001 ${code} ${view} view`} onError={() => setFailed(true)} />;
+  const src = `${storageRoot}/${folder}/${code}-${view}.webp`;
+  if (failed) return <div className="garment-photo-missing"><strong>Product photograph unavailable</strong><span>Check that the ${productName} image pack has been uploaded for colour ${code}.</span></div>;
+  return <img className="garment-photo" src={src} alt={`${productName} ${code} ${view} view`} onError={() => setFailed(true)} />;
 }
 
 export function ProductCatalogue() {
   const [selectedCode, setSelectedCode] = useState("ACW");
+  const [selectedHoodieCode, setSelectedHoodieCode] = useState("BLK");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("T-shirts");
   const [view, setView] = useState<"front" | "back">("front");
   const selected = colours.find((colour) => colour.code === selectedCode) ?? colours[0];
   const filtered = useMemo(() => colours.filter((colour) => (colour.name + " " + colour.code).toLowerCase().includes(query.toLowerCase())), [query]);
+  const filteredHoodies = useMemo(() => hoodieColourCodes.filter((code) => code.toLowerCase().includes(query.toLowerCase())), [query]);
 
   return (
     <section className="catalogue-page">
       <div className="catalogue-heading">
         <div><p className="eyebrow">BLANK GARMENT RANGE</p><h1>Product catalogue</h1><p className="muted">Base garments ready for club designs and made-to-order production.</p></div>
-        <div className="catalogue-heading-actions"><span className="catalogue-count">1 product · 25 colours</span><a className="button button-secondary" href="/dashboard/catalogue/upload">Upload product photos</a></div>
+        <div className="catalogue-heading-actions"><span className="catalogue-count">2 products · 64 colours</span><a className="button button-secondary" href="/dashboard/catalogue/upload">Upload product photos</a></div>
       </div>
       <nav className="catalogue-tabs" aria-label="Garment categories">
-        {["T-shirts", "Sweatshirts", "Hoodies"].map((item) => <button key={item} className={category === item ? "catalogue-tab active" : "catalogue-tab"} onClick={() => setCategory(item)}>{item}{item !== "T-shirts" && <span>Coming next</span>}</button>)}
+        {["T-shirts", "Sweatshirts", "Hoodies"].map((item) => <button key={item} className={category === item ? "catalogue-tab active" : "catalogue-tab"} onClick={() => setCategory(item)}>{item}{item === "Sweatshirts" && <span>Coming next</span>}</button>)}
       </nav>
       {category === "T-shirts" ? (
         <div className="catalogue-layout">
           <article className="garment-card">
             <div className="garment-image-stage">
               <div className="garment-image-toolbar"><span className="image-label">PENCARRIE PRODUCT PHOTOGRAPH</span><div className="image-view-switch"><button type="button" className={view === "front" ? "active" : ""} onClick={() => setView("front")}>Front</button><button type="button" className={view === "back" ? "active" : ""} onClick={() => setView("back")}>Back</button></div></div>
-              <ProductPhoto key={`${selected.code}-${view}`} code={selected.code} view={view} />
+              <ProductPhoto key={`at001-${selected.code}-${view}`} folder="awdis-at001" code={selected.code} view={view} productName="AWDis AT001 T-shirt" />
             </div>
             <div className="garment-card-body"><div className="garment-kicker">AWDis · AT001</div><h2>Unisex 150 T-Shirt</h2><p className="muted">Lightweight, relaxed-fit T-shirt with a PurePrint surface designed for decoration.</p><div className="garment-facts"><span><strong>150gsm</strong><small>Fabric weight</small></span><span><strong>100% cotton*</strong><small>Composition</small></span><span><strong>S–5XL</strong><small>Adult size range</small></span></div><p className="garment-note">*Heather Grey is 90% cotton / 10% viscose. 4XL–5XL availability varies by colour.</p><a className="supplier-link" href="https://www.pencarrie.com/catalogue/products/AT001-awdis-unisex-150-t-shirt" target="_blank" rel="noreferrer">View supplier product ↗</a></div>
           </article>
@@ -79,8 +81,27 @@ export function ProductCatalogue() {
             <div className="selected-colour"><span className="selected-swatch" style={{ backgroundColor: selected.hex }} /><div><small>SELECTED COLOUR</small><strong>{selected.name}</strong></div></div>
           </aside>
         </div>
-      ) : <div className="coming-soon-panel"><span>＋</span><h2>{category} range</h2><p>We’ll add the PenCarrie blank styles, colour options and product photography here next.</p></div>}
-      <p className="catalogue-footnote">Original PenCarrie product photographs are displayed from the catalogue image library. Colour names and codes follow the PenCarrie range.</p>
+      ) : category === "Hoodies" ? (
+        <div className="catalogue-layout">
+          <article className="garment-card">
+            <div className="garment-image-stage">
+              <div className="garment-image-toolbar"><span className="image-label">PENCARRIE PRODUCT PHOTOGRAPH</span><div className="image-view-switch"><button type="button" className={view === "front" ? "active" : ""} onClick={() => setView("front")}>Front</button><button type="button" className={view === "back" ? "active" : ""} onClick={() => setView("back")}>Back</button></div></div>
+              <ProductPhoto key={`gd57-${selectedHoodieCode}-${view}`} folder="gd57" code={selectedHoodieCode} view={view} productName="Gildan GD57 hoodie" />
+            </div>
+            <div className="garment-card-body"><div className="garment-kicker">Gildan · GD57 (18500)</div><h2>Heavy Blend™ Hooded Sweatshirt</h2><p className="muted">Classic-fit hooded sweatshirt with a double-lined hood, drawcord and front pouch pocket.</p><div className="garment-facts"><span><strong>270–280gsm</strong><small>Fabric weight</small></span><span><strong>50/50</strong><small>Cotton / polyester</small></span><span><strong>S–5XL</strong><small>Adult size range</small></span></div><a className="supplier-link" href="https://www.pencarrie.com/catalogue/products/GD57-gildan-heavy-blend-hooded-sweatshirt" target="_blank" rel="noreferrer">View supplier product ↗</a></div>
+          </article>
+          <aside className="colour-panel">
+            <div className="colour-panel-heading"><div><h2>Available colours</h2><p>{hoodieColourCodes.length} uploaded PenCarrie colours</p></div><span className="colour-code">{selectedHoodieCode}</span></div>
+            <label className="colour-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search colour codes..." /></label>
+            <div className="colour-grid">
+              {filteredHoodies.map((code) => <button key={code} className={selectedHoodieCode === code ? "colour-option selected" : "colour-option"} onClick={() => { setSelectedHoodieCode(code); setView("front"); }} aria-pressed={selectedHoodieCode === code}><span className="colour-swatch" style={{ backgroundColor: "#e6e6e6" }} /><span className="colour-name">{code}</span><span className="colour-code-small">GD57</span></button>)}
+            </div>
+            {filteredHoodies.length === 0 && <p className="muted no-colours">No colour codes match that search.</p>}
+            <div className="selected-colour"><span className="selected-swatch" style={{ backgroundColor: "#e6e6e6" }} /><div><small>SELECTED COLOUR CODE</small><strong>{selectedHoodieCode}</strong></div></div>
+          </aside>
+        </div>
+      ) : <div className="coming-soon-panel"><span>＋</span><h2>Sweatshirts</h2><p>We’ll add the PenCarrie blank styles, colour options and product photography here next.</p></div>}
+      <p className="catalogue-footnote">Original PenCarrie product photographs are displayed from the catalogue image library. Product codes and colour codes identify the uploaded supplier images.</p>
     </section>
   );
 }
