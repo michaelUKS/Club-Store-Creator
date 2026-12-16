@@ -39,7 +39,7 @@ export async function GET() {
     const [clubs, garments, generated, templatePlacements] = await Promise.all([
       supabase.from("clubs").select("*").order("club_name"),
       supabase.from("catalogue_products").select("id,product_code,brand,product_name,category").eq("active", true).order("category").order("product_name"),
-      supabase.from("club_design_products").select("*,clubs(club_name),catalogue_products(product_code,product_name,image_folder)").order("created_at", { ascending: false }).limit(100),
+      supabase.from("club_design_products").select("*,clubs(id,club_name),catalogue_products(product_code,product_name,image_folder)").order("created_at", { ascending: false }).limit(100),
       supabase.from("design_template_placements").select("design_id,product_code,print_x,print_y,print_scale")
     ]);
     if (clubs.error) throw clubs.error;
@@ -91,9 +91,16 @@ export async function POST(request: Request) {
       const establishedYear = yearRaw ? Number(yearRaw) : null;
       if (establishedYear !== null && (!Number.isInteger(establishedYear) || establishedYear < 1800 || establishedYear > 2100)) return NextResponse.json({ error: "Enter a valid established year between 1800 and 2100." }, { status: 400 });
       const values = { club_name: clubName, primary_colour: primary.toUpperCase(), secondary_colour: secondary.toUpperCase(), established_year: establishedYear, updated_at: new Date().toISOString() };
-      const result = id
-        ? await supabase.from("clubs").update(values).eq("id", id).select("*").single()
-        : await supabase.from("clubs").insert(values).select("*").single();
+      let result;
+      if (id) {
+        result = await supabase.from("clubs").update(values).eq("id", id).select("*").single();
+      } else {
+        const { data: existing, error: lookupError } = await supabase.from("clubs").select("id").ilike("club_name", clubName).maybeSingle();
+        if (lookupError) throw lookupError;
+        result = existing?.id
+          ? await supabase.from("clubs").update(values).eq("id", existing.id).select("*").single()
+          : await supabase.from("clubs").insert(values).select("*").single();
+      }
       if (result.error) throw result.error;
       return NextResponse.json({ club: result.data });
     }
