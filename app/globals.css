@@ -378,3 +378,6 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 .generated-garment-art { pointer-events:auto !important; }
 .generated-garment-art .generated-garment-resize { position:absolute; right:0; bottom:0; z-index:20; display:grid; place-items:center; box-sizing:border-box; width:28px; height:28px; border:3px solid #17243a; border-radius:6px; background:#ffd54a; box-shadow:0 2px 8px rgba(0,0,0,.45); cursor:nwse-resize; touch-action:none; pointer-events:auto; }
 .generated-garment-art .generated-garment-resize::before { content:"↘"; position:static; width:auto; height:auto; color:#17243a; font-size:19px; font-weight:900; line-height:1; border:0; }
+
+/* Original PSD drawstrings, registered to the GD57 photograph and layered over print artwork. */
+.generated-garment-strings { position:absolute; z-index:2; inset:13px 13px 29px; display:block; object-fit:contain; pointer-events:none; }
