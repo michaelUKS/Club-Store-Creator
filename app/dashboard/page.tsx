@@ -23,7 +23,7 @@ export default async function DashboardPage() {
     <main className="dashboard-shell">
       <header className="dashboard-header">
         <a className="brand" href="/dashboard">Club Store Creator</a>
-        <SignOutButton />
+        <div className="header-actions"><a href="/dashboard/catalogue" className="header-link">Catalogue</a><a href="/dashboard/club-studio" className="header-link">Design studio</a><a href="/dashboard/products" className="header-link">Manage products</a><SignOutButton /></div>
       </header>
       <section className="dashboard-content">
         <p className="eyebrow">YOUR WORKSPACE</p>
