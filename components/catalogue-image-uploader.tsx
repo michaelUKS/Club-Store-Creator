@@ -1,7 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type UploadResult = { name: string; productCode: string; ok: boolean; message: string };
+type ProductChoice = { product_code: string; product_name: string; brand: string; active: boolean };
 type ImageIdentity = { productCode: string; colourCode: string; view: "front" | "back" };
 const supportedImage = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 const MAX_ZIP_SIZE = 100 * 1024 * 1024;
@@ -70,6 +71,9 @@ async function extractZip(zipFile: File): Promise<Array<{ name: string; blob: Bl
 export function CatalogueImageUploader() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [zipFile, setZipFile] = useState<File | null>(null);
+  const [products, setProducts] = useState<ProductChoice[]>([]);
+  const [selectedProductCode, setSelectedProductCode] = useState("");
+  useEffect(() => { fetch("/api/catalogue-products", { cache: "no-store" }).then((r) => r.json()).then((data: { products?: ProductChoice[] }) => { const active = (data.products ?? []).filter((p) => p.active); setProducts(active); if (active.length) setSelectedProductCode((current) => current || active[0].product_code); }).catch(() => undefined); }, []);
   const [busy, setBusy] = useState(false);
   const [completed, setCompleted] = useState(0);
   const [total, setTotal] = useState(0);
@@ -85,7 +89,7 @@ export function CatalogueImageUploader() {
   }
 
   async function uploadZip() {
-    if (!zipFile || busy) return;
+    if (!zipFile || busy || !selectedProductCode) return;
     setBusy(true); setCompleted(0); setTotal(0); setResults([]); setError("");
     const nextResults: UploadResult[] = [];
     try {
@@ -97,7 +101,7 @@ export function CatalogueImageUploader() {
         const key = identity.productCode + "/" + identity.colourCode + "-" + identity.view;
         if (!unique.has(key)) unique.set(key, { ...entry, identity });
       }
-      const images = Array.from(unique.values());
+      const images = Array.from(unique.values()).map((entry) => ({ ...entry, identity: { ...entry.identity, productCode: selectedProductCode } }));
       setTotal(images.length);
       if (images.length === 0) { setError("No recognised product photographs were found. Expected filenames such as AT001 KEL FRONT.jpg."); return; }
 
@@ -136,18 +140,24 @@ export function CatalogueImageUploader() {
         <ol>
           <li>Download the product image ZIP from PenCarrie.</li>
           <li>Select the ZIP below — there is no need to extract it first.</li>
-          <li>The importer reads filenames such as <strong>AT001 KEL FRONT.jpg</strong> and attaches each photograph to the matching supplier product code, colour and front/back view.</li>
+          <li>Choose the product above. The importer reads the colour and front/back view from each filename, then attaches every image in this ZIP to that selected product.</li>
           <li>Images upload individually, so failed images can be retried without restarting the whole batch.</li>
         </ol>
       </div>
       <input ref={inputRef} className="visually-hidden" type="file" accept=".zip,application/zip" onChange={onFileSelected} />
+      <label className="upload-product-select">Attach images to product
+        <select value={selectedProductCode} onChange={(event) => setSelectedProductCode(event.target.value)} disabled={busy || products.length === 0}>
+          {products.map((product) => <option key={product.product_code} value={product.product_code}>{product.product_name} · {product.product_code}</option>)}
+        </select>
+        {products.length === 0 && <small>Add an active product in Product management before uploading its images.</small>}
+      </label>
       <div className="upload-actions">
-        <button className="button button-secondary" type="button" onClick={() => inputRef.current?.click()} disabled={busy}>Choose PenCarrie ZIP</button>
+        <button className="button button-secondary" type="button" onClick={() => inputRef.current?.click()} disabled={busy || !selectedProductCode}>Choose PenCarrie ZIP</button>
         <span className="muted">{zipFile ? zipFile.name : "No ZIP selected"}</span>
       </div>
       {zipFile && <div className="upload-selection">
         <div className="upload-selection-heading"><strong>Selected archive</strong><span>{(zipFile.size / 1024 / 1024).toFixed(1)} MB</span></div>
-        <button className="button button-primary" type="button" onClick={uploadZip} disabled={busy}>{busy ? "Importing… " + completed + (total ? " / " + total : "") : "Import photographs"}</button>
+        <button className="button button-primary" type="button" onClick={uploadZip} disabled={busy || !selectedProductCode}>{busy ? "Importing… " + completed + (total ? " / " + total : "") : "Import photographs"}</button>
       </div>}
       {busy && <div className="upload-progress" role="status"><span style={{ width: (total ? completed / total * 100 : 0) + "%" }} /></div>}
       {results.length > 0 && <div className="upload-results" aria-live="polite">
