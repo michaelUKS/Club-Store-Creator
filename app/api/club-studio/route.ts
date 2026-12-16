@@ -41,12 +41,26 @@ export async function GET() {
     const [clubs, garments, generated] = await Promise.all([
       supabase.from("clubs").select("*").order("club_name"),
       supabase.from("catalogue_products").select("id,product_code,brand,product_name,category").eq("active", true).order("category").order("product_name"),
-      supabase.from("club_design_products").select("*,clubs(club_name),catalogue_products(product_code,product_name)").order("created_at", { ascending: false }).limit(100)
+      supabase.from("club_design_products").select("*,clubs(club_name),catalogue_products(product_code,product_name,image_folder)").order("created_at", { ascending: false }).limit(100)
     ]);
     if (clubs.error) throw clubs.error;
     if (garments.error) throw garments.error;
     if (generated.error) throw generated.error;
-    return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generated.data ?? [] });
+    const generatedRows = generated.data ?? [];
+    const folders = [...new Set(generatedRows.map((item: any) => item.catalogue_products?.image_folder).filter((folder: unknown): folder is string => typeof folder === "string" && !!folder))];
+    const imageByFolder: Record<string, string> = {};
+    await Promise.all(folders.map(async (folder) => {
+      const { data: files } = await supabase.storage.from("product-catalogue").list(folder, { limit: 100, sortBy: { column: "name", order: "asc" } });
+      const frontFiles = (files ?? []).filter((file) => /-front\\.webp$/i.test(file.name));
+      const preferred = folder === "awdis-at001" ? "ACW-front.webp" : folder === "gd57" ? "BLK-front.webp" : "";
+      const selected = frontFiles.find((file) => file.name === preferred) ?? frontFiles[0];
+      if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
+    }));
+    const generatedWithImages = generatedRows.map((item: any) => ({
+      ...item,
+      image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null
+    }));
+    return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generatedWithImages });
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error) || "Could not load club studio." }, { status: 500 });
   }
