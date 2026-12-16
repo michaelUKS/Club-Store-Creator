@@ -158,9 +158,14 @@ export function ClubStudio() {
         const itemDesign = designs[0];
         const placement = placementFor(item);
         const itemClub = { club_name: item.clubs?.club_name ?? "Club", primary_colour: item.primary_colour, secondary_colour: item.secondary_colour, established_year: item.established_year ? String(item.established_year) : "" };
+        // Resolve the hoodie asset directly from its product title as well as the
+        // optional joined product code, so the base layer cannot disappear if that
+        // relationship is absent in the API response.
+        const isGd57Hoodie = item.catalogue_products?.product_code === "GD57" || /heavy blend hooded sweatshirt/i.test(item.product_title);
+        const garmentImageUrl = isGd57Hoodie ? "/gd57-photoreal-base.webp?asset=hoodie-v2" : item.image_url;
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
-            {item.image_url ? <img className="generated-garment-photo" src={item.image_url} alt={item.product_title + " blank garment"} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
+            {garmentImageUrl ? <img className="generated-garment-photo" src={garmentImageUrl} alt={item.product_title + " blank garment"} onError={event => { event.currentTarget.style.display = "none"; }} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
             <div className={"generated-garment-art" + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")} style={{ left: placement.x + "%", top: placement.y + "%", width: placement.scale + "%", transform: "translate(-50%, -50%)" }} onPointerDown={event => { event.preventDefault(); startDragging(item, event); }} onPointerMove={event => { if (resizeOffsets.current[item.id]) resizeDesign(item, event); else if (dragOffsets.current[item.id]) dragDesign(item, event); }} onPointerUp={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} onPointerCancel={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} title="Drag to position the design"><DesignArtwork design={itemDesign} club={itemClub} small garmentTone={/(?:ACW|WHT|WHI|WHITE|NAT|CRM)-front\.webp$/i.test(item.image_url ?? "") ? "light" : /(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? "dark" : "unknown"} /><span className="generated-garment-resize" role="presentation" onPointerDown={event => startResizing(item, event)} title="Drag corner to resize proportionally" /></div>
             {item.catalogue_products?.product_code === "GD57" && item.drawstrings_url && <img className="generated-garment-strings" src={item.drawstrings_url} alt="" aria-hidden="true" />}
           </div>
