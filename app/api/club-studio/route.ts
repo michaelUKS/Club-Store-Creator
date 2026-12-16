@@ -65,7 +65,7 @@ export async function GET() {
       return ({
       ...item,
       ...(shared ? { print_x: shared.print_x, print_y: shared.print_y, print_scale: shared.print_scale } : {}),
-      image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
+      image_url: item.catalogue_products?.image_folder === "gd57" ? "/hoodie-template.webp" : item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
       drawstrings_url: item.catalogue_products?.image_folder ? drawstringsByFolder[item.catalogue_products.image_folder] ?? null : null
     }); });
     return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generatedWithImages });
