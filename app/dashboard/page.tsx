@@ -34,7 +34,7 @@ export default async function DashboardPage() {
           <span><strong>Product catalogue</strong><small>Browse blank garments and available colours</small></span>
           <span className="catalogue-launch-arrow">→</span>
         </a>
-        <div className="welcome-panel">
+        <a className="catalogue-launch" href="/dashboard/products">\n          <span className="catalogue-launch-icon">＋</span>\n          <span><strong>Product management</strong><small>Add products, edit supplier details and manage image attachments</small></span>\n          <span className="catalogue-launch-arrow">→</span>\n        </a>\n        <div className="welcome-panel">
           <span className="status-dot" />
           <div>
             <h2>Your workspace is ready</h2>
