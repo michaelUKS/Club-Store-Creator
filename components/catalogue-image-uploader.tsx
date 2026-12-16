@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 
-type UploadResult = { name: string; ok: boolean; message: string };
+type UploadResult = { name: string; productCode: string; ok: boolean; message: string };
 type ImageIdentity = { productCode: string; colourCode: string; view: "front" | "back" };
 const supportedImage = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 const MAX_ZIP_SIZE = 100 * 1024 * 1024;
@@ -111,11 +111,11 @@ export function CatalogueImageUploader() {
           body.append("colourCode", entry.identity.colourCode);
           const response = await fetch("/api/catalogue-images/upload", { method: "POST", body });
           const payload = await response.json() as { ok?: boolean; error?: string; code?: string };
-          nextResults.push({ name: entry.name, ok: response.ok && payload.ok === true, message: response.ok ? "Uploaded" : payload.error ?? "Upload failed" });
+          nextResults.push({ name: entry.name, productCode: entry.identity.productCode, ok: response.ok && payload.ok === true, message: response.ok ? "Uploaded and attached to " + entry.identity.productCode : payload.error ?? "Upload failed" });
           setResults([...nextResults]); setCompleted(nextResults.length);
           if (response.status === 503 && payload.code === "SUPABASE_KEY_MISSING") break;
         } catch (err) {
-          nextResults.push({ name: entry.name, ok: false, message: err instanceof Error ? err.message : "Could not process this image." });
+          nextResults.push({ name: entry.name, productCode: entry.identity.productCode, ok: false, message: err instanceof Error ? err.message : "Could not process this image." });
           setResults([...nextResults]); setCompleted(nextResults.length);
         }
       }
@@ -124,19 +124,19 @@ export function CatalogueImageUploader() {
   }
 
   const succeeded = results.filter((item) => item.ok).length;
-  const failed = results.filter((item) => !item.ok).length;
+  const failed = results.filter((item) => !item.ok).length;\n  const attachedProducts = Array.from(new Set(results.filter((item) => item.ok).map((item) => item.productCode)));
   return (
     <section className="upload-page">
       <a className="header-link upload-back" href="/dashboard/catalogue">← Back to product catalogue</a>
       <p className="eyebrow">PRODUCT CATALOGUE · IMAGE MANAGEMENT</p>
-      <h1>Import product photographs</h1>
+      <h1>Import product photographs</h1>\n      <p className="muted upload-intro">Each image is attached to its product using the supplier product code in its filename. For example, files beginning <strong>GD57</strong> are saved against the GD57 hoodie, not the T-shirt.</p>
       <p className="muted upload-intro">Upload a PenCarrie ZIP directly. The app extracts photographs, recognises product codes, colours and front/back views, converts images to WebP and saves them to the catalogue.</p>
       <div className="upload-instructions">
         <h2>How it works</h2>
         <ol>
           <li>Download the product image ZIP from PenCarrie.</li>
           <li>Select the ZIP below — there is no need to extract it first.</li>
-          <li>The importer reads filenames such as <strong>AT001 KEL FRONT.jpg</strong> and matches the product, colour and view.</li>
+          <li>The importer reads filenames such as <strong>AT001 KEL FRONT.jpg</strong> and attaches each photograph to the matching supplier product code, colour and front/back view.</li>
           <li>Images upload individually, so failed images can be retried without restarting the whole batch.</li>
         </ol>
       </div>
@@ -151,7 +151,7 @@ export function CatalogueImageUploader() {
       </div>}
       {busy && <div className="upload-progress" role="status"><span style={{ width: (total ? completed / total * 100 : 0) + "%" }} /></div>}
       {results.length > 0 && <div className="upload-results" aria-live="polite">
-        <h2>Import results</h2><p className="muted">{succeeded} uploaded · {failed} failed</p>
+        <h2>Import results</h2><p className="muted">{succeeded} uploaded · {failed} failed</p>\n        {attachedProducts.length > 0 && <p className="form-message form-success">Images attached to product code{attachedProducts.length === 1 ? "" : "s"}: <strong>{attachedProducts.join(", ")}</strong>. The catalogue uses this product code to display the photographs.</p>}
         {results.filter((item) => !item.ok).map((item) => <p className="form-message form-error" key={item.name}><strong>{item.name}:</strong> {item.message}</p>)}
         {!busy && failed === 0 && <p className="form-message form-success">{succeeded} product photographs uploaded successfully.</p>}
       </div>}
