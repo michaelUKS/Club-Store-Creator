@@ -366,3 +366,10 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 .print-placement-controls input[type=range] { width:100%; accent-color:var(--accent); }
 .print-placement-controls label span { color:var(--text); text-align:right; font-variant-numeric:tabular-nums; }
 .print-placement-controls .button { justify-self:start; margin-top:3px; }
+
+
+/* Direct manipulation for print placement */
+.generated-garment-art { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.generated-garment-art:active { cursor: grabbing; }
+.generated-garment-art svg { pointer-events: none; }
+.print-placement-controls p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
