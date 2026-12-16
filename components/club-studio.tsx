@@ -1,0 +1,149 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string };
+type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
+type Generated = { id: string; product_title: string; design_name: string; primary_colour: string; secondary_colour: string; created_at: string; clubs?: { club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
+type Design = { id: string; name: string; strap: string; detail: string };
+const designs: Design[] = [
+  { id: "club-classic", name: "Club Classic", strap: "EST. 20XX · FOOTBALL CLUB", detail: "A clean, traditional club identity with a strong central name." },
+  { id: "roundel", name: "The Roundel", strap: "OFFICIAL CLUB SUPPORTERS", detail: "Circular crest-inspired typography without needing a badge." },
+  { id: "bold-stack", name: "Bold Stack", strap: "UNITED · TOGETHER", detail: "Oversized stacked lettering for a modern streetwear look." },
+  { id: "varsity", name: "Varsity", strap: "ATHLETIC DEPT. · 01", detail: "College-inspired lettering and a big initial." },
+  { id: "heritage", name: "Heritage", strap: "FOUNDED · COMMUNITY · PRIDE", detail: "A restrained heritage layout with a date-style footer." },
+  { id: "minimal", name: "Minimal Chest", strap: "CLUB · EST. 20XX", detail: "A small left-chest print with a simple underline." },
+  { id: "colour-block", name: "Colour Block", strap: "ONE CLUB · ONE FAMILY", detail: "Strong geometric blocks using both club colours." },
+  { id: "established", name: "Established", strap: "ESTABLISHED · FOOTBALL CLUB", detail: "A bold established-style lockup with a prominent year placeholder." },
+  { id: "community", name: "Community", strap: "MORE THAN A CLUB", detail: "A positive community message with the club name as the focus." },
+  { id: "monogram", name: "Monogram", strap: "CLUB GOODS · SUPPORTER RANGE", detail: "An oversized initial paired with a compact club wordmark." }
+];
+const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0" };
+
+function DesignArtwork({ design, club, small = false }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string }; small?: boolean }) {
+  const name = club.club_name.trim() || "YOUR CLUB";
+  const initial = name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "FC";
+  const p = club.primary_colour, s = club.secondary_colour;
+  const common = { width: "100%", height: "100%", viewBox: "0 0 360 260", role: "img", "aria-label": design.name + " preview" } as const;
+  const text = (value: string, x: number, y: number, size: number, fill = p, weight = 800, anchor: "middle" | "start" | "end" = "middle", spacing = 1) => <text x={x} y={y} textAnchor={anchor} fill={fill} fontSize={size} fontWeight={weight} letterSpacing={spacing} fontFamily="Arial, Helvetica, sans-serif">{value}</text>;
+  let art;
+  switch (design.id) {
+    case "club-classic": art = <>{text("EST. 20XX",180,48,13,s,700,"middle",3)}{text(name.toUpperCase(),180,126, name.length>17?24:31,p,900,"middle",.3)}<path d="M55 148 H305" stroke={s} strokeWidth="7"/>{text("FOOTBALL CLUB",180,184,17,p,800,"middle",4)}{text("CLUB GOODS · SUPPORTER RANGE",180,215,9,s,700,"middle",2)}</>; break;
+    case "roundel": art = <><circle cx="180" cy="130" r="104" fill="none" stroke={p} strokeWidth="9"/><circle cx="180" cy="130" r="87" fill="none" stroke={s} strokeWidth="3"/>{text(name.toUpperCase(),180,117,name.length>17?15:19,p,900,"middle",1.5)}{text(initial,180,158,36,s,900,"middle",1)}{text("EST. 20XX",180,198,10,p,800,"middle",3)}</>; break;
+    case "bold-stack": art = <>{text("ONE CLUB",180,61,17,s,900,"middle",4)}{text(name.toUpperCase(),180,122,name.length>16?24:34,p,900,"middle",0)}<path d="M34 144 H326" stroke={s} strokeWidth="12"/>{text("UNITED",180,188,30,p,900,"middle",5)}{text("TOGETHER",180,218,11,s,800,"middle",5)}</>; break;
+    case "varsity": art = <><path d="M38 43 H322 V216 H38 Z" fill="none" stroke={p} strokeWidth="5"/><path d="M48 53 H312 V206 H48 Z" fill="none" stroke={s} strokeWidth="2"/>{text(initial,180,151,90,p,900,"middle",0)}{text(name.toUpperCase(),180,183,name.length>17?12:16,s,900,"middle",1.5)}{text("ATHLETIC DEPT. · 01",180,200,9,p,800,"middle",2)}</>; break;
+    case "heritage": art = <>{text("THE",180,52,13,s,700,"middle",5)}{text(name.toUpperCase(),180,111,name.length>17?22:30,p,900,"middle",.5)}<path d="M75 132 H285" stroke={p} strokeWidth="2"/>{text("FOUNDED ON PRIDE",180,166,14,s,800,"middle",2)}{text("COMMUNITY · PASSION · PRIDE",180,196,9,p,700,"middle",1.5)}</>; break;
+    case "minimal": art = <><rect x="36" y="67" width="9" height="93" rx="3" fill={s}/>{text(name.toUpperCase(),64,105,name.length>18?19:25,p,900,"start",.3)}<path d="M64 124 H270" stroke={s} strokeWidth="4"/>{text("CLUB GOODS",64,151,11,p,800,"start",3)}</>; break;
+    case "colour-block": art = <><rect x="25" y="43" width="310" height="174" rx="4" fill={p}/><path d="M25 168 L335 75 V217 H25 Z" fill={s}/>{text(name.toUpperCase(),180,121,name.length>16?22:29,p===s?"#FFFFFF":(s===p?"#FFFFFF":s),900,"middle",.5)}{text("ONE CLUB · ONE FAMILY",180,190,13,p,900,"middle",2)}</>; break;
+    case "established": art = <>{text("ESTABLISHED",180,55,14,s,800,"middle",5)}{text("20",180,139,92,p,900,"middle",-2)}{text("XX",180,196,49,s,900,"middle",1)}<path d="M105 211 H255" stroke={p} strokeWidth="4"/></>; break;
+    case "community": art = <>{text("MORE THAN",180,62,18,s,900,"middle",4)}{text("A CLUB",180,108,38,p,900,"middle",2)}{text(name.toUpperCase(),180,157,name.length>18?19:25,s,900,"middle",.5)}{text("BUILT BY THE COMMUNITY",180,195,10,p,800,"middle",2)}</>; break;
+    default: art = <><text x="180" y="158" textAnchor="middle" fill={s} fontSize="116" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif">{initial}</text>{text(name.toUpperCase(),180,190,name.length>18?16:21,p,900,"middle",1)}{text("CLUB GOODS",180,216,10,s,800,"middle",3)}</>;
+  }
+  return <svg {...common} className={small ? "design-art design-art-small" : "design-art"}>{art}</svg>;
+}
+
+export function ClubStudio() {
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [garments, setGarments] = useState<Garment[]>([]);
+  const [generated, setGenerated] = useState<Generated[]>([]);
+  const [club, setClub] = useState(initialClub);
+  const [editingId, setEditingId] = useState("");
+  const [selectedClubId, setSelectedClubId] = useState("");
+  const [selectedDesigns, setSelectedDesigns] = useState<string[]>(["club-classic"]);
+  const [selectedGarments, setSelectedGarments] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function load() {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/club-studio", { cache: "no-store" });
+      const data = await response.json() as { clubs?: Club[]; garments?: Garment[]; generated?: Generated[]; error?: string };
+      if (!response.ok) throw new Error(data.error || "Could not load club studio.");
+      setClubs(data.clubs ?? []); setGarments(data.garments ?? []); setGenerated(data.generated ?? []);
+      if (!selectedClubId && data.clubs?.[0]) { setSelectedClubId(data.clubs[0].id); setClub({ club_name: data.clubs[0].club_name, primary_colour: data.clubs[0].primary_colour, secondary_colour: data.clubs[0].secondary_colour }); }
+      if (!selectedGarments.length && data.garments?.length) setSelectedGarments(data.garments.filter(g => ["AT001","GD57"].includes(g.product_code)).map(g => g.product_code));
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load club studio."); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { void load(); }, []);
+
+  const previewClub = useMemo(() => club, [club]);
+  function chooseClub(id: string) {
+    setSelectedClubId(id);
+    const found = clubs.find(c => c.id === id);
+    if (found) { setEditingId(found.id); setClub({ club_name: found.club_name, primary_colour: found.primary_colour, secondary_colour: found.secondary_colour }); }
+    else { setEditingId(""); setClub(initialClub); }
+    setMessage(""); setError("");
+  }
+  async function saveClub() {
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/club-studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save_club", ...(editingId ? { id: editingId } : {}), ...club }) });
+      const data = await response.json() as { club?: Club; error?: string };
+      if (!response.ok || !data.club) throw new Error(data.error || "Could not save club.");
+      setEditingId(data.club.id); setSelectedClubId(data.club.id); setMessage("Club details saved."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save club."); }
+    finally { setSaving(false); }
+  }
+  function toggleDesign(id: string) { setSelectedDesigns(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]); }
+  function toggleGarment(code: string) { setSelectedGarments(current => current.includes(code) ? current.filter(x => x !== code) : [...current, code]); }
+  async function createProducts() {
+    if (!selectedClubId) { setError("Save the club details first."); return; }
+    setSaving(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/club-studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create_products", club_id: selectedClubId, design_ids: selectedDesigns, product_codes: selectedGarments }) });
+      const data = await response.json() as { products?: Generated[]; error?: string };
+      if (!response.ok) throw new Error(data.error || "Could not create products.");
+      setMessage((data.products?.length ?? 0) + " product design(s) created."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not create products."); }
+    finally { setSaving(false); }
+  }
+
+  return <section className="club-studio-page">
+    <div className="catalogue-heading"><div><p className="eyebrow">WORKSPACE · DESIGN STUDIO</p><h1>Club design studio</h1><p className="muted">Set up a club identity, choose a design and apply it to your blank garments.</p></div><a className="button button-secondary" href="/dashboard">Dashboard</a></div>
+    <div className="studio-columns">
+      <section className="studio-panel club-identity-panel">
+        <div className="manager-card-heading"><div><p className="eyebrow">STEP 01</p><h2>Club details</h2></div><span className="manager-step">01</span></div>
+        <label className="studio-label">Saved clubs<select value={selectedClubId} onChange={e => chooseClub(e.target.value)}><option value="">＋ Create a new club</option>{clubs.map(c => <option key={c.id} value={c.id}>{c.club_name}</option>)}</select></label>
+        <label className="studio-label">Club name<input value={club.club_name} onChange={e => setClub({ ...club, club_name: e.target.value })} placeholder="e.g. Bonnyrigg Rose" maxLength={100}/></label>
+        <div className="studio-colour-fields">
+          <label className="studio-label">Primary colour<div className="colour-input-row"><input type="color" value={club.primary_colour} onChange={e => setClub({ ...club, primary_colour: e.target.value })}/><input value={club.primary_colour} onChange={e => setClub({ ...club, primary_colour: e.target.value })} maxLength={7}/></div></label>
+          <label className="studio-label">Secondary colour<div className="colour-input-row"><input type="color" value={club.secondary_colour} onChange={e => setClub({ ...club, secondary_colour: e.target.value })}/><input value={club.secondary_colour} onChange={e => setClub({ ...club, secondary_colour: e.target.value })} maxLength={7}/></div></label>
+        </div>
+        <div className="club-colour-preview"><span style={{background:club.primary_colour}}/><span style={{background:club.secondary_colour}}/><small>Club colour palette</small></div>
+        <button className="button button-primary studio-save-button" type="button" disabled={saving || !club.club_name.trim()} onClick={() => void saveClub()}>{saving ? "Saving…" : editingId ? "Update club details" : "Save club details"}</button>
+      </section>
+      <section className="studio-panel studio-preview-panel">
+        <div className="manager-card-heading"><div><p className="eyebrow">LIVE PREVIEW</p><h2>{club.club_name || "Your club"} identity</h2></div><span className="manager-step">PREVIEW</span></div>
+        <div className="studio-preview-banner"><span className="studio-preview-label">CLUB COLOURS</span><div><span style={{background:club.primary_colour}}/><span style={{background:club.secondary_colour}}/></div><strong>{club.club_name || "CLUB NAME"}</strong></div>
+        <p className="studio-preview-note">Your club name and colours update the templates below instantly.</p>
+      </section>
+    </div>
+
+    <section className="studio-section">
+      <div className="studio-section-heading"><div><p className="eyebrow">STEP 02</p><h2>Choose a design template</h2><p className="muted">Ten starting points. Select one or several to create a range.</p></div><span className="selection-count">{selectedDesigns.length} selected</span></div>
+      <div className="design-template-grid">{designs.map((design, index) => <article className={selectedDesigns.includes(design.id) ? "design-template selected" : "design-template"} key={design.id}>
+        <button className="design-select" type="button" onClick={() => toggleDesign(design.id)} aria-pressed={selectedDesigns.includes(design.id)}><span className="design-number">{String(index+1).padStart(2,"0")}</span><span className="design-check">{selectedDesigns.includes(design.id) ? "✓" : "+"}</span></button>
+        <div className="design-preview"><DesignArtwork design={design} club={previewClub}/></div>
+        <div className="design-template-copy"><strong>{design.name}</strong><p>{design.detail}</p></div>
+      </article>)}</div>
+    </section>
+
+    <section className="studio-section product-build-section">
+      <div className="studio-section-heading"><div><p className="eyebrow">STEP 03</p><h2>Create products</h2><p className="muted">Apply your selected designs to the blank garments already in the catalogue.</p></div></div>
+      <div className="garment-choice-grid">{garments.map(g => <label className={selectedGarments.includes(g.product_code) ? "garment-choice selected" : "garment-choice"} key={g.product_code}><input type="checkbox" checked={selectedGarments.includes(g.product_code)} onChange={() => toggleGarment(g.product_code)}/><span><strong>{g.product_name}</strong><small>{g.brand} · {g.product_code} · {g.category}</small></span></label>)}</div>
+      {garments.length === 0 && <p className="muted">Add active blank garments in Product management before creating products.</p>}
+      {error && <p className="form-message form-error">{error}</p>}{message && <p className="form-message form-success">{message}</p>}
+      <button className="button button-primary create-club-products" type="button" disabled={saving || !selectedClubId || !selectedDesigns.length || !selectedGarments.length} onClick={() => void createProducts()}>{saving ? "Working…" : "Create selected products"}</button>
+      <p className="studio-footnote">This creates saved product designs linked to the club and blank garment. It does not publish to Shopify or start checkout.</p>
+    </section>
+
+    <section className="studio-section generated-section"><div className="studio-section-heading"><div><p className="eyebrow">YOUR RANGE</p><h2>Created products <span className="manager-count">{generated.length}</span></h2></div></div>
+      {generated.length ? <div className="generated-product-list">{generated.map(item => <article className="generated-product" key={item.id}><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div><div><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p></div></article>)}</div> : <p className="muted">No products created yet. Save a club, choose a design and select a garment above.</p>}
+    </section>
+    {loading && <p className="muted studio-loading">Loading your saved clubs and garments…</p>}
+  </section>;
+}
