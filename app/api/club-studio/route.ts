@@ -141,7 +141,7 @@ export async function POST(request: Request) {
         ...(placement ? { print_x: placement.print_x, print_y: placement.print_y, print_scale: placement.print_scale } : {})
       }); }));
       if (!rows.length) return NextResponse.json({ error: "No active garments matched the selection." }, { status: 400 });
-      const { data, error } = await supabase.from("club_design_products").insert(rows).select("*");
+      const { data, error } = await supabase.from("club_design_products").upsert(rows, { onConflict: "club_id,catalogue_product_id,design_id" }).select("*");
       if (error) throw error;
       return NextResponse.json({ products: data ?? [] });
     }
