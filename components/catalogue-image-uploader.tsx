@@ -127,6 +127,7 @@ export function CatalogueImageUploader() {
     finally { setBusy(false); }
   }
 
+  // Summarise the completed ZIP import without embedding escaped line breaks in the source.
   const succeeded = results.filter((item) => item.ok).length;
   const failed = results.filter((item) => !item.ok).length;
   const attachedProducts = Array.from(new Set(results.filter((item) => item.ok).map((item) => item.productCode)));
