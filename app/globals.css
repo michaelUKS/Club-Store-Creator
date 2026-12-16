@@ -373,3 +373,8 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 .generated-garment-art:active { cursor: grabbing; }
 .generated-garment-art svg { pointer-events: none; }
 .print-placement-controls p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+/* Proportional corner handle for garment artwork */
+
+.generated-garment-resize { position:absolute; right:-7px; bottom:-7px; z-index:4; display:block; width:18px; height:18px; border:2px solid #17243a; border-radius:4px; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.28); cursor:nwse-resize; touch-action:none; pointer-events:auto; }
+.generated-garment-resize::before { content:""; position:absolute; right:3px; bottom:3px; width:7px; height:7px; border-right:2px solid #17243a; border-bottom:2px solid #17243a; }
