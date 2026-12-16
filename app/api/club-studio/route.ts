@@ -65,8 +65,8 @@ export async function GET() {
       return ({
       ...item,
       ...(shared ? { print_x: shared.print_x, print_y: shared.print_y, print_scale: shared.print_scale } : {}),
-      image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
-      drawstrings_url: null
+      image_url: item.catalogue_products?.product_code === "GD57" ? "/gd57-photoreal-base.webp" : item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
+      drawstrings_url: item.catalogue_products?.product_code === "GD57" ? "/gd57-drawstrings-overlay.png" : null
     }); });
     return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generatedWithImages });
   } catch (error) {
