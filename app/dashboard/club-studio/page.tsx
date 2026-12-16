@@ -18,7 +18,7 @@ export default async function ClubStudioPage() {
   const sessionSecret = workerSecret || process.env.CLUB_STORE_SESSION_SECRET || "";
   if (!(await isValidSession(token, sessionSecret))) redirect("/login");
   return <main className="dashboard-shell">
-    <header className="dashboard-header"><a className="brand" href="/dashboard">Club Store Creator</a><div className="header-actions"><a className="header-link" href="/dashboard/products">Manage garments</a><a className="header-link" href="/dashboard">Dashboard</a><SignOutButton /></div></header>
+    <header className="dashboard-header"><a className="brand" href="/dashboard">Club Store Creator</a><div className="header-actions"><a className="header-link" href="/dashboard/catalogue">Catalogue</a><a className="header-link" href="/dashboard/club-studio">Design studio</a><a className="header-link" href="/dashboard/products">Manage garments</a><a className="header-link" href="/dashboard">Dashboard</a><SignOutButton /></div></header>
     <ClubStudio />
   </main>;
 }
