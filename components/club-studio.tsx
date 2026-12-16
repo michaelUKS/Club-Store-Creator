@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useState } from "react";
 
 type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
@@ -94,7 +94,7 @@ export function ClubStudio() {
   function toggleGarment(code: string) { setSelectedGarments(current => current.includes(code) ? current.filter(x => x !== code) : [...current, code]); }
   function placementFor(item: Generated) { return placementDrafts[item.id] ?? { x: item.print_x ?? 50, y: item.print_y ?? 31, scale: item.print_scale ?? 42 }; }
   const [placementDrafts, setPlacementDrafts] = useState<Record<string, { x: number; y: number; scale: number }>>({});
-  function dragDesign(item: Generated, event: React.PointerEvent<HTMLDivElement>) { const stage = event.currentTarget.parentElement; if (!stage) return; const rect = stage.getBoundingClientRect(); const x = Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100)); const y = Math.max(5, Math.min(95, ((event.clientY - rect.top) / rect.height) * 100)); const current = placementFor(item); setPlacementDrafts(all => ({ ...all, [item.id]: { ...current, x, y } })); }
+  function dragDesign(item: Generated, event: ReactPointerEvent<HTMLDivElement>) { const stage = event.currentTarget.parentElement; if (!stage) return; const rect = stage.getBoundingClientRect(); const x = Math.max(5, Math.min(95, ((event.clientX - rect.left) / rect.width) * 100)); const y = Math.max(5, Math.min(95, ((event.clientY - rect.top) / rect.height) * 100)); const current = placementFor(item); setPlacementDrafts(all => ({ ...all, [item.id]: { ...current, x, y } })); }
   async function savePlacement(item: Generated) { const placement = placementFor(item); setSaving(true); setError(""); setMessage(""); try { const response = await fetch("/api/club-studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "update_placement", product_id: item.id, ...placement }) }); const data = await response.json() as { error?: string }; if (!response.ok) throw new Error(data.error || "Could not save print placement."); setGenerated(all => all.map(row => row.id === item.id ? { ...row, print_x: placement.x, print_y: placement.y, print_scale: placement.scale } : row)); setPlacementDrafts(all => { const next = { ...all }; delete next[item.id]; return next; }); setMessage("Print placement saved."); } catch (e) { setError(e instanceof Error ? e.message : "Could not save print placement."); } finally { setSaving(false); } }
   async function createProducts() {
     if (!selectedClubId) { setError("Save the club details first."); return; }
