@@ -20,10 +20,10 @@ const designs: Design[] = [
 ];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
 
-function DesignArtwork({ design, club, small = false }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string; established_year: string }; small?: boolean }) {
+function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string; established_year: string }; small?: boolean; garmentTone?: "light" | "dark" | "unknown" }) {
   const name = club.club_name.trim() || "YOUR CLUB";
   const initial = name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "FC";
-  const p = club.primary_colour, s = club.secondary_colour;
+  const inkFor = (colour: string) => {\n    const hex = colour.replace("#", "");\n    const channels = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));\n    const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];\n    if (garmentTone === "light" && luminance > 0.55) return "#172033";\n    if (garmentTone === "dark" && luminance < 0.22) return "#F7F4EC";\n    return colour;\n  };\n  const p = inkFor(club.primary_colour), s = inkFor(club.secondary_colour);
   const year = club.established_year.trim() || "YEAR";
   const common = { width: "100%", height: "100%", viewBox: "0 0 360 260", role: "img", "aria-label": design.name + " preview" } as const;
   const text = (value: string, x: number, y: number, size: number, fill = p, weight = 800, anchor: "middle" | "start" | "end" = "middle", spacing = 1) => <text x={x} y={y} textAnchor={anchor} fill={fill} fontSize={size} fontWeight={weight} letterSpacing={spacing} fontFamily="Arial, Helvetica, sans-serif">{value}</text>;
@@ -152,7 +152,7 @@ export function ClubStudio() {
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
             {item.image_url ? <img className="generated-garment-photo" src={item.image_url} alt={item.product_title + " blank garment"} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
-            <div className={"generated-garment-art" + (item.design_id === "minimal" ? " chest-left" : "") + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")}><DesignArtwork design={itemDesign} club={itemClub} small /></div>
+            <div className={"generated-garment-art" + (item.design_id === "minimal" ? " chest-left" : "") + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")}><DesignArtwork design={itemDesign} club={itemClub} small garmentTone={/(?:ACW|WHT|WHI|WHITE|NAT|CRM)-front\\.webp$/i.test(item.image_url ?? "") ? "light" : /(?:BLK|BLU|NVY|DKG)-front\\.webp$/i.test(item.image_url ?? "") ? "dark" : "unknown"} /></div>
           </div>
           <div className="generated-product-copy"><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div></div>
         </article>;
