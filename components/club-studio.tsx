@@ -1,5 +1,4 @@
 "use client";
-            {item.catalogue_products?.product_code === "GD57" && item.drawstrings_url && <img className="generated-garment-strings" src={item.drawstrings_url} alt="" aria-hidden="true" />}
 
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 
