@@ -57,7 +57,10 @@ export async function POST(request: Request) {
       if (!clubName) return NextResponse.json({ error: "Enter a club name." }, { status: 400 });
       if (!/^#[0-9A-Fa-f]{6}$/.test(primary) || !/^#[0-9A-Fa-f]{6}$/.test(secondary)) return NextResponse.json({ error: "Choose valid primary and secondary colours." }, { status: 400 });
       const id = typeof body.id === "string" ? body.id : "";
-      const values = { club_name: clubName, primary_colour: primary.toUpperCase(), secondary_colour: secondary.toUpperCase(), updated_at: new Date().toISOString() };
+      const yearRaw = String(body.established_year ?? "").trim();
+      const establishedYear = yearRaw ? Number(yearRaw) : null;
+      if (establishedYear !== null && (!Number.isInteger(establishedYear) || establishedYear < 1800 || establishedYear > 2100)) return NextResponse.json({ error: "Enter a valid established year between 1800 and 2100." }, { status: 400 });
+      const values = { club_name: clubName, primary_colour: primary.toUpperCase(), secondary_colour: secondary.toUpperCase(), established_year: establishedYear, updated_at: new Date().toISOString() };
       const result = id
         ? await supabase.from("clubs").update(values).eq("id", id).select("*").single()
         : await supabase.from("clubs").insert(values).select("*").single();
@@ -76,7 +79,7 @@ export async function POST(request: Request) {
       const rows = (garments ?? []).flatMap((garment) => designIds.map((designId) => ({
         club_id: club.id, catalogue_product_id: garment.id, design_id: designId, design_name: designs[designId],
         product_title: club.club_name + " " + garment.product_name + " - " + designs[designId],
-        primary_colour: club.primary_colour, secondary_colour: club.secondary_colour,
+        primary_colour: club.primary_colour, secondary_colour: club.secondary_colour, established_year: club.established_year,
         design_text: club.club_name
       })));
       if (!rows.length) return NextResponse.json({ error: "No active garments matched the selection." }, { status: 400 });
