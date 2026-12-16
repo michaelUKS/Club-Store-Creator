@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   const supabase = createClient(supabaseUrl, secretKey, { auth: { persistSession: false, autoRefreshToken: false } });
   // Adult AT001 and children's AT001B deliberately share one image set.
   const folder = productCode === "AT001" || productCode === "AT001B" ? "awdis-at001" : productCode.toLowerCase();
-  const path = folder + "/" + colourCode.toLowerCase() + "-" + match[2].toLowerCase() + ".webp";
+  const path = folder + "/" + colourCode + "-" + match[2].toLowerCase() + ".webp";
   const { error } = await supabase.storage.from("product-catalogue").upload(path, file, {
     contentType: "image/webp", cacheControl: "31536000", upsert: true,
   });
