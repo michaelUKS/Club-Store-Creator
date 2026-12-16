@@ -56,14 +56,14 @@ export function ClubStudio() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function load() {
+  async function load(preferredClubId?: string) {
     setLoading(true);
     try {
       const response = await fetch("/api/club-studio", { cache: "no-store" });
       const data = await response.json() as { clubs?: Club[]; garments?: Garment[]; generated?: Generated[]; error?: string };
       if (!response.ok) throw new Error(data.error || "Could not load club studio.");
       setClubs(data.clubs ?? []); setGarments(data.garments ?? []); setGenerated(data.generated ?? []);
-      if (!selectedClubId && data.clubs?.[0]) { setSelectedClubId(data.clubs[0].id); setClub({ club_name: data.clubs[0].club_name, primary_colour: data.clubs[0].primary_colour, secondary_colour: data.clubs[0].secondary_colour }); }
+      const preferred = preferredClubId || selectedClubId;\n      const chosen = data.clubs?.find(c => c.id === preferred) || (!preferred ? data.clubs?.[0] : undefined);\n      if (chosen) { setSelectedClubId(chosen.id); if (!editingId || editingId === chosen.id) { setEditingId(chosen.id); setClub({ club_name: chosen.club_name, primary_colour: chosen.primary_colour, secondary_colour: chosen.secondary_colour }); } }
       if (!selectedGarments.length && data.garments?.length) setSelectedGarments(data.garments.filter(g => ["AT001","GD57"].includes(g.product_code)).map(g => g.product_code));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load club studio."); }
     finally { setLoading(false); }
@@ -84,7 +84,7 @@ export function ClubStudio() {
       const response = await fetch("/api/club-studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save_club", ...(editingId ? { id: editingId } : {}), ...club }) });
       const data = await response.json() as { club?: Club; error?: string };
       if (!response.ok || !data.club) throw new Error(data.error || "Could not save club.");
-      setEditingId(data.club.id); setSelectedClubId(data.club.id); setMessage("Club details saved."); await load();
+      setEditingId(data.club.id); setSelectedClubId(data.club.id); setMessage("Club details saved."); await load(data.club.id);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save club."); }
     finally { setSaving(false); }
   }
