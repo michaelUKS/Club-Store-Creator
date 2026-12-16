@@ -369,7 +369,7 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 
 
 /* Direct manipulation for print placement */
-.generated-garment-art { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.generated-garment-art { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; pointer-events: auto; }
 .generated-garment-art:active { cursor: grabbing; }
 .generated-garment-art svg { pointer-events: none; }
 .print-placement-controls p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
