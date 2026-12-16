@@ -30,9 +30,7 @@ async function authorised() {
   const jar = await cookies();
   return isValidSession(jar.get(SESSION_COOKIE)?.value, setting("CLUB_STORE_SESSION_SECRET"));
 }
-const designs: Record<string, string> = {
-  "club-classic": "Club Classic", "roundel": "The Roundel", "bold-stack": "Bold Stack", "varsity": "Varsity", "heritage": "Heritage", "minimal": "Minimal Chest", "colour-block": "Colour Block", "established": "Established", "community": "Community", "monogram": "Monogram"
-};
+const designs: Record<string, string> = { "bold-stack": "Echo Type" };
 
 export async function GET() {
   if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
@@ -88,6 +86,16 @@ export async function POST(request: Request) {
         : await supabase.from("clubs").insert(values).select("*").single();
       if (result.error) throw result.error;
       return NextResponse.json({ club: result.data });
+    }
+    if (body.action === "update_placement") {
+      const productId = String(body.product_id ?? "");
+      const x = Number(body.x), y = Number(body.y), scale = Number(body.scale);
+      if (!productId || !Number.isFinite(x) || x < 20 || x > 80 || !Number.isFinite(y) || y < 12 || y > 75 || !Number.isFinite(scale) || scale < 15 || scale > 70) {
+        return NextResponse.json({ error: "Print placement values are outside the allowed range." }, { status: 400 });
+      }
+      const { data, error } = await supabase.from("club_design_products").update({ print_x: x, print_y: y, print_scale: scale }).eq("id", productId).select("id,print_x,print_y,print_scale").single();
+      if (error) throw error;
+      return NextResponse.json({ placement: data });
     }
     if (body.action === "create_products") {
       const clubId = String(body.club_id ?? "");
