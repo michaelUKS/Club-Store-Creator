@@ -21,7 +21,7 @@ export default async function ProductManagementPage() {
   return <main className="dashboard-shell">
     <header className="dashboard-header">
       <a className="brand" href="/dashboard">Club Store Creator</a>
-      <div className="header-actions"><a href="/dashboard" className="header-link">Dashboard</a><SignOutButton /></div>
+      <div className="header-actions"><a href="/dashboard/catalogue" className="header-link">Catalogue</a><a href="/dashboard/club-studio" className="header-link">Design studio</a><a href="/dashboard/products" className="header-link">Manage products</a><a href="/dashboard" className="header-link">Dashboard</a><SignOutButton /></div>
     </header>
     <ProductManager />
   </main>;
