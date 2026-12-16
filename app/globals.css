@@ -376,5 +376,6 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 
 /* Proportional corner handle for garment artwork */
 
-.generated-garment-resize { position:absolute; right:-7px; bottom:-7px; z-index:4; display:block; width:18px; height:18px; border:2px solid #17243a; border-radius:4px; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.28); cursor:nwse-resize; touch-action:none; pointer-events:auto; }
-.generated-garment-resize::before { content:""; position:absolute; right:3px; bottom:3px; width:7px; height:7px; border-right:2px solid #17243a; border-bottom:2px solid #17243a; }
+.generated-garment-art { pointer-events:auto !important; }
+.generated-garment-art .generated-garment-resize { position:absolute; right:0; bottom:0; z-index:20; display:grid; place-items:center; box-sizing:border-box; width:28px; height:28px; border:3px solid #17243a; border-radius:6px; background:#ffd54a; box-shadow:0 2px 8px rgba(0,0,0,.45); cursor:nwse-resize; touch-action:none; pointer-events:auto; }
+.generated-garment-art .generated-garment-resize::before { content:"↘"; position:static; width:auto; height:auto; color:#17243a; font-size:19px; font-weight:900; line-height:1; border:0; }
