@@ -140,7 +140,11 @@ export function ClubStudio() {
             const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
             const min = Math.min(r, g, b);
             if (light > 190 && min > 165) continue;
-            const brightness = Math.max(0.35, Math.min(1.35, (light + 50) / 100));
+            // Use a nonlinear tonal response rather than a flat tint. The source
+            // photograph's darkest folds stay dark while lit fabric and highlights
+            // rise naturally, retaining the original garment's photographic detail.
+            const tonal = Math.pow(light / 255, 0.78);
+            const brightness = 0.10 + tonal * 1.48;
             pixels.data[i] = Math.min(255, Math.round(target[0] * brightness));
             pixels.data[i + 1] = Math.min(255, Math.round(target[1] * brightness));
             pixels.data[i + 2] = Math.min(255, Math.round(target[2] * brightness));
@@ -159,7 +163,9 @@ export function ClubStudio() {
               const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
               const min = Math.min(r, g, b);
               if (light > 190 && min > 165) continue;
-              const brightness = Math.max(0.35, Math.min(1.35, (light + 50) / 100));
+              // Match the hoodie fabric's shadow/highlight response on the cords.
+              const tonal = Math.pow(light / 255, 0.78);
+              const brightness = 0.10 + tonal * 1.48;
               cordPixels.data[i] = Math.min(255, Math.round(target[0] * brightness));
               cordPixels.data[i + 1] = Math.min(255, Math.round(target[1] * brightness));
               cordPixels.data[i + 2] = Math.min(255, Math.round(target[2] * brightness));
