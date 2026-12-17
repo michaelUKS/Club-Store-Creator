@@ -11,7 +11,8 @@ const designs: Design[] = [
   { id: "archived", name: "Archived", strap: "VINTAGE ARCHIVE WORDMARK", detail: "Tall arched serif lettering with a clean established-year line beneath." },
   { id: "rochdale-heritage", name: "Rochdale Heritage", strap: "CLASSIC FOOTBALL CLUB BADGE", detail: "Traditional collegiate club lettering, founding year and a compact circular monogram." },
   { id: "bay-script", name: "Bay Script", strap: "SCRIPT BACK PRINT", detail: "Oversized elegant club wordmark, flowing script subtitle and a small founding-year crest." },
-  { id: "shirt-stripes-badge", name: "Club Colours & Badge", strap: "CHEST STRIPES WITH CENTRED BADGE", detail: "A separate shirt-front design with two horizontal club-colour stripes and the saved club badge centred over them." }
+  { id: "shirt-stripes-badge", name: "Club Colours & Badge", strap: "CHEST STRIPES WITH CENTRED BADGE", detail: "A separate shirt-front design with two horizontal club-colour stripes and the saved club badge centred over them." },
+  { id: "badge-only", name: "Large Club Badge", strap: "OVERSIZED CENTRED CLUB CREST", detail: "A standalone large print of the saved club badge, with no stripes, wording or other decoration." }
 ];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
 
@@ -57,6 +58,7 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
         {text("UNITED KINGDOM",180,222,9,s,700,"middle",3)}
       </g>; break;
     }
+    case "badge-only": { art = <g />; break; }
     case "shirt-stripes-badge": {
       art = <g>
         <path d="M10 109 C82 104 278 104 350 109 L350 123 C278 118 82 118 10 123 Z" fill={p}/>
@@ -87,7 +89,8 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
   }
   return <div className="design-artwork-wrap">
     <svg {...common} className={small ? "design-art design-art-small" : "design-art"}>{art}</svg>
-    {design.id === "shirt-stripes-badge" && club.badge_url && <img className="design-artwork-badge" src={club.badge_url} alt="" draggable={false} onError={event => { event.currentTarget.style.display = "none"; }} />}
+    {(design.id === "shirt-stripes-badge" || design.id === "badge-only") && club.badge_url && <img className={design.id === "badge-only" ? "design-artwork-badge design-artwork-badge-only" : "design-artwork-badge"} src={club.badge_url} alt="" draggable={false} onError={event => { event.currentTarget.style.display = "none"; }} />}
+    {design.id === "badge-only" && !club.badge_url && <div className="design-artwork-badge-placeholder">Upload a club badge to preview this design</div>}
   </div>;
 }
 
