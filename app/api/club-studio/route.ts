@@ -54,8 +54,8 @@ export async function GET() {
       const frontFiles = (files ?? []).filter((file) => /-front\.webp$/i.test(file.name));
       const preferred = folder === "awdis-at001" ? "ACW-front.webp" : folder === "gd57" ? "BLK-front.webp" : "";
       const selected = frontFiles.find((file) => file.name === preferred) ?? frontFiles[0];
-      const uploadedBase = folder === "gd57" ? (files ?? []).find((file) => /^BLK-front-base\\.(png|webp|jpg)$/i.test(file.name)) : undefined;
-      const uploadedCords = folder === "gd57" ? (files ?? []).find((file) => /^BLK-front-drawstrings\\.(png|webp|jpg)$/i.test(file.name)) : undefined;
+      const uploadedBase = folder === "gd57" ? (files ?? []).find((file) => /^BLK-front-base\.(png|webp|jpg)$/i.test(file.name)) : undefined;
+      const uploadedCords = folder === "gd57" ? (files ?? []).find((file) => /^BLK-front-drawstrings\.(png|webp|jpg)$/i.test(file.name)) : undefined;
       if (uploadedBase) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + uploadedBase.name).data.publicUrl;
       else if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
       if (uploadedCords) drawstringsByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + uploadedCords.name).data.publicUrl;
