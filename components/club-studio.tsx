@@ -13,7 +13,8 @@ const designs: Design[] = [
   { id: "bay-script", name: "Bay Script", strap: "SCRIPT BACK PRINT", detail: "Oversized elegant club wordmark, flowing script subtitle and a small founding-year crest." },
   { id: "shirt-stripes-badge", name: "Club Colours & Badge", strap: "CHEST STRIPES WITH CENTRED BADGE", detail: "A separate shirt-front design with two horizontal club-colour stripes and the saved club badge centred over them." },
   { id: "badge-only", name: "Large Club Badge", strap: "OVERSIZED CENTRED CLUB CREST", detail: "A standalone large print of the saved club badge, with no stripes, wording or other decoration." },
-  { id: "left-chest-badge", name: "Left Chest Badge", strap: "SMALL CLUB BADGE ON LEFT CHEST", detail: "A neat, smaller version of the saved club badge positioned on the left chest." }
+  { id: "left-chest-badge", name: "Left Chest Badge", strap: "SMALL CLUB BADGE ON LEFT CHEST", detail: "A neat, smaller version of the saved club badge positioned on the left chest." },
+  { id: "diagonal-supporter", name: "Diagonal Supporter", strap: "TWO-COLOUR CLUB GRAPHIC TEE", detail: "Bold diagonal club-colour shapes with the saved club name, football club wording and founding year." }
 ];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
 
@@ -57,6 +58,25 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
         {text(initial,180,168,24,p,900,"middle",0)}
         {text(shortYear,257,174,24,p,900,"middle",1)}
         {text("UNITED KINGDOM",180,222,9,s,700,"middle",3)}
+      </g>; break;
+    }
+    case "diagonal-supporter": {
+      const displayName = name.toUpperCase();
+      const nameSize = displayName.length > 20 ? 19 : displayName.length > 15 ? 23 : displayName.length > 10 ? 28 : 34;
+      art = <g>
+        <path d="M12 154 L122 47 L163 71 L53 178 Z" fill={s}/>
+        <path d="M58 212 L219 55 L264 81 L103 238 Z" fill={p}/>
+        <path d="M177 211 L292 99 L339 126 L224 238 Z" fill={s}/>
+        <path d="M22 184 L136 74 L160 88 L46 198 Z" fill={p}/>
+        <path d="M0 229 L360 229" stroke="#111111" strokeWidth="1.5" opacity=".65"/>
+        {text("EST. " + (year === "YEAR" ? "YOUR YEAR" : year),180,42,11,"#111111",800,"middle",3)}
+        <path d="M18 99 H342" stroke="#111111" strokeWidth="1.5" opacity=".8"/>
+        <path d="M18 104 H342" stroke="#111111" strokeWidth=".8" opacity=".6"/>
+        {text(displayName,180,137,nameSize,"#111111",900,"middle",.2)}
+        {text("FOOTBALL CLUB",180,177,16,"#111111",900,"middle",3)}
+        {text("SUPPORT YOUR CLUB",180,211,9,"#111111",800,"middle",2.4)}
+        <circle cx="315" cy="204" r="17" fill="#111111"/>
+        {text(initial.slice(0,2),315,209,12,"#FFFFFF",900,"middle",0)}
       </g>; break;
     }
     case "badge-only":
