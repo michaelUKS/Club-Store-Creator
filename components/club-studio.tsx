@@ -38,7 +38,7 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
       const archivedYear = year === "YEAR" ? "2023" : year;
       art = <g>
         <defs><path id={svgId + "-arch"} d="M48 143 Q180 8 312 143" /></defs>
-        <text fill={p} fontSize="48" fontWeight="500" letterSpacing="1.5" fontFamily="Georgia, 'Times New Roman', serif"><textPath href={"#" + svgId + "-arch"} startOffset="50%" textAnchor="middle">ARCHIVED</textPath></text>
+        <text fill={p} fontSize={name.length > 18 ? 25 : name.length > 13 ? 34 : 48} fontWeight="500" letterSpacing="1.5" fontFamily="Georgia, 'Times New Roman', serif"><textPath href={"#" + svgId + "-arch"} startOffset="50%" textAnchor="middle">{name.toUpperCase()}</textPath></text>
         {text("EST. " + archivedYear,180,183,22,s,700,"middle",4)}
       </g>; break;
     }
