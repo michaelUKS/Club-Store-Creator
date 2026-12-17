@@ -63,7 +63,7 @@ export function ProductCatalogue() {
     <section className="catalogue-page">
       <div className="catalogue-heading">
         <div><p className="eyebrow">BLANK GARMENT RANGE</p><h1>Product catalogue</h1><p className="muted">Base garments ready for club designs and made-to-order production.</p></div>
-        <div className="catalogue-heading-actions"><span className="catalogue-count">2 products · 64 colours</span><a className="button button-secondary" href="/dashboard/catalogue/upload">Upload product photos</a></div>
+        <div className="catalogue-heading-actions"><span className="catalogue-count">2 products · {colours.length + hoodieColourCodes.length + savedHoodieTemplates.length} colours</span><a className="button button-secondary" href="/dashboard/catalogue/upload">Upload product photos</a></div>
       </div>
       <nav className="catalogue-tabs" aria-label="Garment categories">
         {["T-shirts", "Sweatshirts", "Hoodies"].map((item) => <button key={item} className={category === item ? "catalogue-tab active" : "catalogue-tab"} onClick={() => setCategory(item)}>{item}{item === "Sweatshirts" && <span>Coming next</span>}</button>)}
@@ -72,7 +72,7 @@ export function ProductCatalogue() {
         <div className="catalogue-layout">
           <article className="garment-card">
             <div className="garment-image-stage">
-              <div className="garment-image-toolbar"><span className="image-label">PENCARRIE PRODUCT PHOTOGRAPH</span><div className="image-view-switch"><button type="button" className={view === "front" ? "active" : ""} onClick={() => setView("front")}>Front</button><button type="button" className={view === "back" ? "active" : ""} onClick={() => setView("back")}>Back</button></div></div>
+              <div className="garment-image-toolbar"><span className="image-label">PENCARRIE PRODUCT PHOTOGRAPH</span><div className="image-view-switch"><button type="button" className={view === "front" ? "active" : ""} onClick={() => setView("front")}>Front</button><button type="button" className={view === "back" ? "active" : ""} onClick={() => setView("back")} disabled={!!selectedSavedHoodie}>Back</button></div></div>
               <ProductPhoto key={`at001-${selected.code}-${view}`} folder="awdis-at001" code={selected.code} view={view} productName="AWDis AT001 T-shirt" />
             </div>
             <div className="garment-card-body"><div className="garment-kicker">AWDis · AT001</div><h2>Unisex 150 T-Shirt</h2><p className="muted">Lightweight, relaxed-fit T-shirt with a PurePrint surface designed for decoration.</p><div className="garment-facts"><span><strong>150gsm</strong><small>Fabric weight</small></span><span><strong>100% cotton*</strong><small>Composition</small></span><span><strong>S–5XL</strong><small>Adult size range</small></span></div><p className="garment-note">*Heather Grey is 90% cotton / 10% viscose. 4XL–5XL availability varies by colour.</p><a className="supplier-link" href="https://www.pencarrie.com/catalogue/products/AT001-awdis-unisex-150-t-shirt" target="_blank" rel="noreferrer">View supplier product ↗</a></div>
