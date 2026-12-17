@@ -201,7 +201,10 @@ export function ClubStudio() {
               if (light > 190 && min > 165) continue;
               // Match the hoodie fabric's shadow/highlight response on the cords.
               const tonal = Math.pow(light / 255, 0.78);
-              const brightness = 0.10 + tonal * 1.48;
+              const isNearWhite = target[0] > 220 && target[1] > 220 && target[2] > 220;
+              // Dark source cords need a much higher tonal floor when recoloured
+              // white; otherwise black source pixels stay charcoal grey.
+              const brightness = isNearWhite ? 0.68 + tonal * 0.65 : 0.10 + tonal * 1.48;
               cordPixels.data[i] = Math.min(255, Math.round(target[0] * brightness));
               cordPixels.data[i + 1] = Math.min(255, Math.round(target[1] * brightness));
               cordPixels.data[i + 2] = Math.min(255, Math.round(target[2] * brightness));
