@@ -54,7 +54,8 @@ export function ClubStudio() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");\n  const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);\n  const [drawstringsFile, setDrawstringsFile] = useState<File | null>(null);\n  const [uploadingLayers, setUploadingLayers] = useState(false);
+  const [error, setError] = useState("");
+  const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);\n  const [drawstringsFile, setDrawstringsFile] = useState<File | null>(null);\n  const [uploadingLayers, setUploadingLayers] = useState(false);
 
   async function load(preferredClubId?: string) {
     setLoading(true);
