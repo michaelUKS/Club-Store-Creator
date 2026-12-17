@@ -48,7 +48,8 @@ export async function GET() {
     if (templatePlacements.error) throw templatePlacements.error;
     const generatedRows = generated.data ?? [];
     const folders = [...new Set(generatedRows.map((item: any) => item.catalogue_products?.image_folder).filter((folder: unknown): folder is string => typeof folder === "string" && !!folder))];
-    const imageByFolder: Record<string, string> = {};\n    const drawstringsByFolder: Record<string, string> = {};
+    const imageByFolder: Record<string, string> = {};
+    const drawstringsByFolder: Record<string, string> = {};
     await Promise.all(folders.map(async (folder) => {
       const { data: files } = await supabase.storage.from("product-catalogue").list(folder, { limit: 100, sortBy: { column: "name", order: "asc" } });
       const frontFiles = (files ?? []).filter((file) => /-front\.webp$/i.test(file.name));
