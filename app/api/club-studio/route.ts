@@ -61,20 +61,22 @@ export async function GET() {
       else if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
       if (uploadedCords) drawstringsByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + uploadedCords.name).data.publicUrl;
     }));
-    const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
-    const generatedWithImages = generatedRows.map((item: any) => {
-      const shared = placementByTemplate.get(item.design_id + ":" + item.catalogue_products?.product_code) as any;
-      return ({
-      ...item,
-      ...(shared ? { print_x: shared.print_x, print_y: shared.print_y, print_scale: shared.print_scale } : {}),
-      image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
-      drawstrings_url: item.catalogue_products?.product_code === "GD57" ? drawstringsByFolder[item.catalogue_products.image_folder] ?? null : null
-    }); });
     const clubsWithBadges = await Promise.all((clubs.data ?? []).map(async (club: any) => {
       const { data: badgeFiles } = await supabase.storage.from("product-catalogue").list("club-badges/" + club.id, { limit: 10 });
       const badge = (badgeFiles ?? []).find((file) => file.name === "badge.png");
       return { ...club, badge_url: badge ? supabase.storage.from("product-catalogue").getPublicUrl("club-badges/" + club.id + "/badge.png").data.publicUrl + "?v=" + encodeURIComponent(badge.updated_at ?? badge.created_at ?? "") : null };
     }));
+    const badgeByClub = new Map(clubsWithBadges.map((club: any) => [club.id, club.badge_url]));
+    const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
+    const generatedWithImages = generatedRows.map((item: any) => {
+      const shared = placementByTemplate.get(item.design_id + ":" + item.catalogue_products?.product_code) as any;
+      return ({
+      ...item,
+      clubs: item.clubs ? { ...item.clubs, badge_url: badgeByClub.get(item.clubs.id) ?? null } : item.clubs,
+      ...(shared ? { print_x: shared.print_x, print_y: shared.print_y, print_scale: shared.print_scale } : {}),
+      image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
+      drawstrings_url: item.catalogue_products?.product_code === "GD57" ? drawstringsByFolder[item.catalogue_products.image_folder] ?? null : null
+    }); });
     return NextResponse.json({ clubs: clubsWithBadges, garments: garments.data ?? [], generated: generatedWithImages });
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error) || "Could not load club studio." }, { status: 500 });
