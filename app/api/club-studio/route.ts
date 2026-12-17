@@ -164,7 +164,7 @@ export async function POST(request: Request) {
       const { data: sharedPlacements, error: placementError } = await supabase.from("design_template_placements").select("design_id,product_code,print_x,print_y,print_scale").in("design_id", designIds).in("product_code", productCodes);
       if (placementError) throw placementError;
       const placementMap = new Map((sharedPlacements ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
-      const rows = (garments ?? []).flatMap((garment) => designIds.map((designId) => {
+      const rows = (garments ?? []).flatMap((garment) => designIds.filter((designId) => designId !== "shirt-stripes-badge" || garment.product_code === "AT001").map((designId) => {
         const placement = placementMap.get(designId + ":" + garment.product_code) as any;
         return ({
         club_id: club.id, catalogue_product_id: garment.id, design_id: designId, design_name: designs[designId],
