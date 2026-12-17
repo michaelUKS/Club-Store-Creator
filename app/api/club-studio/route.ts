@@ -30,7 +30,7 @@ async function authorised() {
   const jar = await cookies();
   return isValidSession(jar.get(SESSION_COOKIE)?.value, setting("CLUB_STORE_SESSION_SECRET"));
 }
-const designs: Record<string, string> = { "bold-stack": "Echo Type" };
+const designs: Record<string, string> = { "bold-stack": "Echo Type", "archived": "Archived", "rochdale-heritage": "Rochdale Heritage", "bay-script": "Bay Script" };
 
 export async function GET() {
   if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
