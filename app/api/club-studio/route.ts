@@ -65,25 +65,16 @@ export async function GET(request: Request) {
       else if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
       if (uploadedCords) drawstringsByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + uploadedCords.name).data.publicUrl;
     }));
-    // Only expose a badge URL when the saved object exists and contains a real PNG.
-    // This prevents the browser from rendering a broken-image icon for clubs that
-    // have never had a badge uploaded (or where an old upload is incomplete).
+    // Badge uploads are stored at this stable per-club path. Return the public
+    // URL for the currently selected club directly: a server-side Storage
+    // download check can fail independently of the public image and suppress a
+    // perfectly good saved badge from the design preview.
     const badgeStorage = supabase.storage.from("product-catalogue");
-    const clubsWithBadges = await Promise.all((clubs.data ?? []).map(async (club: any) => {
-      // Only the active club needs its badge in this response. This keeps the
-      // storage verification to one request instead of one request per saved club.
-      if (club.id !== targetClubId) return { ...club, badge_url: null };
-      const path = "club-badges/" + club.id + "/badge.png";
-      const { data: badgeFile, error: badgeError } = await badgeStorage.download(path);
-      if (badgeError || !badgeFile) return { ...club, badge_url: null };
-      const signature = new Uint8Array(await badgeFile.slice(0, 8).arrayBuffer());
-      const validPng = signature.length === 8 &&
-        signature[0] === 0x89 && signature[1] === 0x50 && signature[2] === 0x4e && signature[3] === 0x47 &&
-        signature[4] === 0x0d && signature[5] === 0x0a && signature[6] === 0x1a && signature[7] === 0x0a;
-      return {
-        ...club,
-        badge_url: validPng ? badgeStorage.getPublicUrl(path).data.publicUrl + "?v=" + Date.now() : null
-      };
+    const clubsWithBadges = (clubs.data ?? []).map((club: any) => ({
+      ...club,
+      badge_url: club.id === targetClubId
+        ? badgeStorage.getPublicUrl("club-badges/" + club.id + "/badge.png").data.publicUrl + "?v=" + Date.now()
+        : null
     }));
     const badgeByClub = new Map(clubsWithBadges.map((club: any) => [club.id, club.badge_url]));
     const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
