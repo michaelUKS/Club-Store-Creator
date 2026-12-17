@@ -422,3 +422,8 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 .club-badge-upload-controls small { color: var(--muted, #64748b); font-size: 11px; }
 .studio-club-badge { width: 54px; height: 54px; object-fit: contain; margin: 0 auto 10px; display: block; }
 @media (max-width: 520px) { .club-badge-upload-row { align-items: flex-start; flex-direction: column; } }
+
+/* Standalone club-colour stripe and real badge template */
+.design-art-preview-wrap { position:relative; width:100%; height:100%; }
+.design-template-club-badge { position:absolute; z-index:2; left:50%; top:48.3%; width:15%; aspect-ratio:1; object-fit:contain; border-radius:50%; background:#fff; transform:translate(-50%,-50%); }
+.generated-template-club-badge { position:absolute; z-index:2; left:50%; top:48.3%; width:15%; aspect-ratio:1; object-fit:contain; border-radius:50%; background:#fff; transform:translate(-50%,-50%); pointer-events:none; }
