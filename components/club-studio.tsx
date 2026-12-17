@@ -57,7 +57,7 @@ export function ClubStudio() {
   const [error, setError] = useState("");
   const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);
   const [drawstringsFile, setDrawstringsFile] = useState<File | null>(null);
-  const [uploadingLayers, setUploadingLayers] = useState(false);
+  const [uploadingLayers, setUploadingLayers] = useState(false);\n  const [hoodieColourName, setHoodieColourName] = useState("Navy");\n  const [hoodieColour, setHoodieColour] = useState("#172B4D");\n  const [hoodieColourPreview, setHoodieColourPreview] = useState("");\n  const [savingHoodieColour, setSavingHoodieColour] = useState(false);\n  const [savedHoodieColours, setSavedHoodieColours] = useState<{ name: string; hex: string; url: string }[]>([]);
 
   async function load(preferredClubId?: string) {
     setLoading(true);
@@ -113,6 +113,69 @@ export function ClubStudio() {
       image.src = url;
     });
   }
+  const hoodieMasterUrl = generated.find(item => item.catalogue_products?.product_code === "GD57" && item.image_url)?.image_url ?? "";
+  function recolourHoodie(sourceUrl: string, hex: string): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          if (!context) throw new Error("Could not prepare the hoodie image.");
+          context.drawImage(image, 0, 0);
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+          const target = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+          for (let i = 0; i < pixels.data.length; i += 4) {
+            const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2], alpha = pixels.data[i + 3];
+            if (!alpha) continue;
+            const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            const min = Math.min(r, g, b);
+            if (light > 190 && min > 165) continue;
+            const brightness = Math.max(0.16, Math.min(1.28, (light + 30) / 105));
+            pixels.data[i] = Math.min(255, Math.round(target[0] * brightness));
+            pixels.data[i + 1] = Math.min(255, Math.round(target[1] * brightness));
+            pixels.data[i + 2] = Math.min(255, Math.round(target[2] * brightness));
+          }
+          context.putImageData(pixels, 0, 0);
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not export the recoloured hoodie image.")), "image/webp", 0.96);
+        } catch (error) { reject(error); }
+      };
+      image.onerror = () => reject(new Error("Could not load the black hoodie master image for recolouring. Please check the image is available."));
+      image.src = sourceUrl;
+    });
+  }
+  useEffect(() => {
+    if (!hoodieMasterUrl) { setHoodieColourPreview(""); return; }
+    let objectUrl = "";
+    let cancelled = false;
+    void recolourHoodie(hoodieMasterUrl, hoodieColour).then(blob => {
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(blob);
+      setHoodieColourPreview(objectUrl);
+    }).catch(() => setHoodieColourPreview(""));
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [hoodieMasterUrl, hoodieColour]);
+  async function saveHoodieColour() {
+    if (!hoodieMasterUrl) { setError("Create a GD57 hoodie product first so the black master template is available."); return; }
+    if (!hoodieColourName.trim()) { setError("Enter a name for this hoodie colour."); return; }
+    setSavingHoodieColour(true); setError(""); setMessage("");
+    try {
+      const blob = await recolourHoodie(hoodieMasterUrl, hoodieColour);
+      const form = new FormData();
+      form.append("image", new File([blob], "hoodie-colour.webp", { type: "image/webp" }));
+      form.append("colour_name", hoodieColourName.trim());
+      form.append("hex", hoodieColour);
+      const response = await fetch("/api/club-studio/garment-colours", { method: "POST", body: form });
+      const data = await response.json() as { error?: string; message?: string; image_url?: string; colour_name?: string; hex?: string };
+      if (!response.ok || !data.image_url) throw new Error(data.error || "Could not save the hoodie colour.");
+      setSavedHoodieColours(current => [...current.filter(item => item.name.toLowerCase() !== (data.colour_name ?? hoodieColourName).toLowerCase()), { name: data.colour_name ?? hoodieColourName, hex: data.hex ?? hoodieColour, url: data.image_url! }]);
+      setMessage(data.message || "Hoodie colour template saved.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save the hoodie colour."); }
+    finally { setSavingHoodieColour(false); }
+  }
+
   async function uploadHoodieLayers() {
     if (!hoodieBaseFile || !drawstringsFile) { setError("Choose both hoodie images before uploading."); return; }
     setUploadingLayers(true); setError(""); setMessage("");
@@ -168,7 +231,21 @@ export function ClubStudio() {
       </section>
     </div>
 
-        <section className="studio-section hoodie-layer-upload">
+        <section className="studio-section hoodie-colour-creator">
+      <div className="studio-section-heading"><div><p className="eyebrow">GARMENT COLOUR TOOL</p><h2>Create a hoodie colour</h2><p className="muted">Recolour the black GD57 master photograph while retaining its fabric shading and texture. Drawstrings remain a separate layer.</p></div></div>
+      <div className="hoodie-colour-layout">
+        <div className="hoodie-colour-preview">{hoodieColourPreview ? <img src={hoodieColourPreview} alt={hoodieColourName + " hoodie preview"} /> : <p>{hoodieMasterUrl ? "Preparing colour preview…" : "Create a GD57 hoodie product first to load the black master template."}</p>}</div>
+        <div className="hoodie-colour-controls">
+          <label className="studio-label">Colour name<input value={hoodieColourName} onChange={e => setHoodieColourName(e.target.value)} maxLength={40} placeholder="e.g. Navy"/></label>
+          <label className="studio-label hoodie-colour-wheel">Choose hoodie colour<input type="color" value={hoodieColour} onChange={e => setHoodieColour(e.target.value)}/><span className="hoodie-hex-value">{hoodieColour.toUpperCase()}</span></label>
+          <button className="button button-primary" type="button" disabled={savingHoodieColour || !hoodieMasterUrl || !hoodieColourPreview || !hoodieColourName.trim()} onClick={() => void saveHoodieColour()}>{savingHoodieColour ? "Saving colour…" : "Save as product colour template"}</button>
+          <p className="studio-footnote">Saving creates a permanent WebP image in the GD57 product-catalogue folder. The original black master is never overwritten.</p>
+          {savedHoodieColours.length > 0 && <div className="saved-hoodie-colours"><strong>Colours saved in this session</strong><div>{savedHoodieColours.map(item => <span key={item.name} title={item.name} style={{background:item.hex}} />)}</div></div>}
+        </div>
+      </div>
+    </section>
+
+    <section className="studio-section hoodie-layer-upload">
       <div className="studio-section-heading"><div><p className="eyebrow">GARMENT IMAGE SETUP</p><h2>GD57 hoodie layers</h2><p className="muted">Upload the clean hoodie photograph and the separate transparent drawstrings image. The editor places the club design between them.</p></div></div>
       <div className="hoodie-layer-upload-grid">
         <label className="studio-label">1. Hoodie base image<input type="file" accept="image/png,image/webp,image/jpeg" onChange={e => setHoodieBaseFile(e.target.files?.[0] ?? null)}/><small>{hoodieBaseFile ? hoodieBaseFile.name : "Choose the hoodie photograph without drawstrings."}</small></label>
