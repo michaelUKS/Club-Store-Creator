@@ -61,10 +61,14 @@ export async function GET() {
       else if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
       if (uploadedCords) drawstringsByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + uploadedCords.name).data.publicUrl;
     }));
-    const clubsWithBadges = await Promise.all((clubs.data ?? []).map(async (club: any) => {
-      const { data: badgeFiles } = await supabase.storage.from("product-catalogue").list("club-badges/" + club.id, { limit: 10 });
-      const badge = (badgeFiles ?? []).find((file) => file.name === "badge.png");
-      return { ...club, badge_url: badge ? supabase.storage.from("product-catalogue").getPublicUrl("club-badges/" + club.id + "/badge.png").data.publicUrl + "?v=" + encodeURIComponent(badge.updated_at ?? badge.created_at ?? "") : null };
+    // Badge uploads use a deterministic per-club object path. Do not depend on
+    // Storage list() metadata to decide whether the badge exists: list responses
+    // can omit or delay object metadata even when the public object is available.
+    // Returning the stable URL also means the badge is restored whenever a saved
+    // club is selected, without asking the user to upload it again.
+    const clubsWithBadges = (clubs.data ?? []).map((club: any) => ({
+      ...club,
+      badge_url: supabase.storage.from("product-catalogue").getPublicUrl("club-badges/" + club.id + "/badge.png").data.publicUrl + "?v=" + Date.now()
     }));
     const badgeByClub = new Map(clubsWithBadges.map((club: any) => [club.id, club.badge_url]));
     const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
