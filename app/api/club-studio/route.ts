@@ -49,12 +49,9 @@ export async function GET() {
     const generatedRows = generated.data ?? [];
     const folders = [...new Set(generatedRows.map((item: any) => item.catalogue_products?.image_folder).filter((folder: unknown): folder is string => typeof folder === "string" && !!folder))];
     const imageByFolder: Record<string, string> = {};
-    const drawstringsByFolder: Record<string, string> = {};
     await Promise.all(folders.map(async (folder) => {
       const { data: files } = await supabase.storage.from("product-catalogue").list(folder, { limit: 100, sortBy: { column: "name", order: "asc" } });
       const frontFiles = (files ?? []).filter((file) => /-front\.webp$/i.test(file.name));
-      const drawstrings = (files ?? []).find((file) => file.name === "drawstrings-front.webp");
-      if (drawstrings) drawstringsByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + drawstrings.name).data.publicUrl;
       const preferred = folder === "awdis-at001" ? "ACW-front.webp" : folder === "gd57" ? "BLK-front.webp" : "";
       const selected = frontFiles.find((file) => file.name === preferred) ?? frontFiles[0];
       if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
