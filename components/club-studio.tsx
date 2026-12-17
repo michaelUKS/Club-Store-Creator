@@ -69,14 +69,14 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
         <path d="M177 211 L292 99 L339 126 L224 238 Z" fill={s}/>
         <path d="M22 184 L136 74 L160 88 L46 198 Z" fill={p}/>
         <path d="M0 229 L360 229" stroke="#111111" strokeWidth="1.5" opacity=".65"/>
-        {text("EST. " + (year === "YEAR" ? "YOUR YEAR" : year),180,42,11,"#111111",800,"middle",3)}
+        {text("EST. " + (year === "YEAR" ? "YOUR YEAR" : year),180,42,11,"#D71920",800,"middle",3)}
         <path d="M18 99 H342" stroke="#111111" strokeWidth="1.5" opacity=".8"/>
         <path d="M18 104 H342" stroke="#111111" strokeWidth=".8" opacity=".6"/>
         {text(displayName,180,137,nameSize,"#D71920",900,"middle",.2)}
-        {text("FOOTBALL CLUB",180,177,16,"#111111",900,"middle",3)}
-        {text("SUPPORT YOUR CLUB",180,211,9,"#111111",800,"middle",2.4)}
+        {text("FOOTBALL CLUB",180,177,16,"#D71920",900,"middle",3)}
+        {text("SUPPORT YOUR CLUB",180,211,9,"#D71920",800,"middle",2.4)}
         <circle cx="315" cy="204" r="17" fill="#111111"/>
-        {text(initial.slice(0,2),315,209,12,"#FFFFFF",900,"middle",0)}
+        {text(initial.slice(0,2),315,209,12,"#D71920",900,"middle",0)}
       </g>; break;
     }
     case "badge-only":
