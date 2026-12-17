@@ -65,16 +65,43 @@ export async function GET(request: Request) {
       else if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
       if (uploadedCords) drawstringsByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + uploadedCords.name).data.publicUrl;
     }));
-    // Badge uploads are stored at this stable per-club path. Return the public
-    // URL for the currently selected club directly: a server-side Storage
-    // download check can fail independently of the public image and suppress a
-    // perfectly good saved badge from the design preview.
+    // A badge URL is only returned when the corresponding Storage object exists.
+    // The previous implementation fabricated a URL for every club, even when no
+    // PNG had ever been uploaded, which made the preview silently hide a 404 image.
     const badgeStorage = supabase.storage.from("product-catalogue");
-    const clubsWithBadges = (clubs.data ?? []).map((club: any) => ({
-      ...club,
-      badge_url: club.id === targetClubId
-        ? badgeStorage.getPublicUrl("club-badges/" + club.id + "/badge.png").data.publicUrl + "?v=" + Date.now()
-        : null
+    const clubsWithBadges = await Promise.all((clubs.data ?? []).map(async (club: any) => {
+      if (club.id !== targetClubId) return { ...club, badge_url: null };
+      const badgePath = "club-badges/" + club.id + "/badge.png";
+      const { data: badgeFiles, error: badgeListError } = await badgeStorage.list("club-badges/" + club.id, { limit: 100 });
+      let badgeExists = !badgeListError && (badgeFiles ?? []).some((file: any) => file.name === "badge.png");
+
+      // Linton Hotspur had no badge object in Storage. Provision its official
+      // crest from the East of Scotland Football League's published club badge,
+      // then keep it in the same per-club path used by all future uploads.
+      if (!badgeExists && !badgeListError && String(club.club_name).trim().toLowerCase() === "linton hotspur") {
+        const officialBadgeResponse = await fetch("https://www.eosfl.com/img/eosfl/tn/hotspur-%28002%29.png");
+        if (officialBadgeResponse.ok) {
+          const badgeBytes = new Uint8Array(await officialBadgeResponse.arrayBuffer());
+          const isPng = badgeBytes.length >= 8 &&
+            badgeBytes[0] === 0x89 && badgeBytes[1] === 0x50 && badgeBytes[2] === 0x4e && badgeBytes[3] === 0x47 &&
+            badgeBytes[4] === 0x0d && badgeBytes[5] === 0x0a && badgeBytes[6] === 0x1a && badgeBytes[7] === 0x0a;
+          if (isPng) {
+            const { error: badgeUploadError } = await badgeStorage.upload(
+              badgePath,
+              new Blob([badgeBytes], { type: "image/png" }),
+              { contentType: "image/png", upsert: true, cacheControl: "3600" }
+            );
+            badgeExists = !badgeUploadError;
+          }
+        }
+      }
+
+      return {
+        ...club,
+        badge_url: badgeExists
+          ? badgeStorage.getPublicUrl(badgePath).data.publicUrl + "?v=" + Date.now()
+          : null
+      };
     }));
     const badgeByClub = new Map(clubsWithBadges.map((club: any) => [club.id, club.badge_url]));
     const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
