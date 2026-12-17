@@ -4,7 +4,7 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useId, useMemo, useR
 
 type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null; badge_url?: string | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
-type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; drawstrings_url?: string | null; print_x?: number; print_y?: number; print_scale?: number; created_at: string; clubs?: { id: string; club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
+type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; drawstrings_url?: string | null; print_x?: number; print_y?: number; print_scale?: number; created_at: string; clubs?: { id: string; club_name: string; badge_url?: string | null } | null; catalogue_products?: { product_code: string; product_name: string } | null };
 type Design = { id: string; name: string; strap: string; detail: string };
 const designs: Design[] = [
   { id: "bold-stack", name: "Echo Type", strap: "REPEATED CLUB WORDMARK", detail: "Five bold repeated club-name lines with alternating outline and solid lettering." },
@@ -400,9 +400,17 @@ export function ClubStudio() {
         // relationship is absent in the API response.
         const isGd57Hoodie = item.catalogue_products?.product_code === "GD57" || /heavy blend hooded sweatshirt/i.test(item.product_title);
         const garmentImageUrl = item.image_url;
+        const isTshirt = item.catalogue_products?.product_code === "AT001" || /t-?shirts?/i.test(item.catalogue_products?.product_name ?? item.product_title);
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
-            {garmentImageUrl ? <img className="generated-garment-photo" src={garmentImageUrl} alt={item.product_title + " blank garment"} onError={event => { event.currentTarget.alt = "Hoodie photograph failed to load"; }} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
+            {garmentImageUrl ? <img className="generated-garment-photo" src={garmentImageUrl} alt={item.product_title + " blank garment"} onError={event => { event.currentTarget.alt = "Garment photograph failed to load"; }} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
+            {isTshirt && <div className="generated-shirt-identity" aria-hidden="true">
+              <svg viewBox="0 0 100 125" preserveAspectRatio="none">
+                <path d="M 7 44 C 23 42 37 42.7 50 43.4 C 63 42.7 77 42 93 44" fill="none" stroke={item.primary_colour} strokeWidth="2.8" strokeLinecap="butt" />
+                <path d="M 7 49.8 C 23 47.8 37 48.5 50 49.2 C 63 48.5 77 47.8 93 49.8" fill="none" stroke={item.secondary_colour} strokeWidth="2.8" strokeLinecap="butt" />
+              </svg>
+              {item.clubs?.badge_url && <span className="generated-shirt-badge"><img src={item.clubs.badge_url} alt="" /></span>}
+            </div>}
             <div className={"generated-garment-art" + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")} style={{ left: placement.x + "%", top: placement.y + "%", width: placement.scale + "%", transform: "translate(-50%, -50%)" }} onPointerDown={event => { event.preventDefault(); startDragging(item, event); }} onPointerMove={event => { if (resizeOffsets.current[item.id]) resizeDesign(item, event); else if (dragOffsets.current[item.id]) dragDesign(item, event); }} onPointerUp={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} onPointerCancel={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} title="Drag to position the design"><DesignArtwork design={itemDesign} club={itemClub} small garmentTone={/(?:ACW|WHT|WHI|WHITE|NAT|CRM)-front\.webp$/i.test(item.image_url ?? "") ? "light" : /(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? "dark" : "unknown"} /><span className="generated-garment-resize" role="presentation" onPointerDown={event => startResizing(item, event)} title="Drag corner to resize proportionally" /></div>
             {isGd57Hoodie && item.drawstrings_url && <img className="generated-garment-drawstrings" src={item.drawstrings_url} alt="" aria-hidden="true" />}
           </div>
