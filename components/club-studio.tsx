@@ -409,7 +409,6 @@ export function ClubStudio() {
         // relationship is absent in the API response.
         const isGd57Hoodie = item.catalogue_products?.product_code === "GD57" || /heavy blend hooded sweatshirt/i.test(item.product_title);
         const garmentImageUrl = item.image_url;
-        const isTshirt = item.catalogue_products?.product_code === "AT001" || /t-?shirts?/i.test(item.catalogue_products?.product_name ?? item.product_title);
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
             {garmentImageUrl ? <img className="generated-garment-photo" src={garmentImageUrl} alt={item.product_title + " blank garment"} onError={event => { event.currentTarget.alt = "Garment photograph failed to load"; }} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
