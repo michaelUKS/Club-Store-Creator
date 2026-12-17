@@ -1,6 +1,7 @@
 "use client";
 
 import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { GD57_PHOTO_BASE, GD57_ORIGINAL_STRINGS } from "@/lib/gd57-garment-assets";
 
 type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
@@ -162,12 +163,12 @@ export function ClubStudio() {
         // optional joined product code, so the base layer cannot disappear if that
         // relationship is absent in the API response.
         const isGd57Hoodie = item.catalogue_products?.product_code === "GD57" || /heavy blend hooded sweatshirt/i.test(item.product_title);
-        const garmentImageUrl = isGd57Hoodie ? "/gd57-photoreal-base.webp" : item.image_url;
+        const garmentImageUrl = isGd57Hoodie ? `data:image/webp;base64,${GD57_PHOTO_BASE}` : item.image_url;
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
-            {garmentImageUrl ? <img className="generated-garment-photo" src={garmentImageUrl} alt={item.product_title + " blank garment"} onError={event => { event.currentTarget.alt = "Hoodie image failed to load: /gd57-photoreal-base.webp"; }} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
+            {garmentImageUrl ? <img className="generated-garment-photo" src={garmentImageUrl} alt={item.product_title + " blank garment"} onError={event => { event.currentTarget.alt = "Hoodie photograph failed to load"; }} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
             <div className={"generated-garment-art" + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")} style={{ left: placement.x + "%", top: placement.y + "%", width: placement.scale + "%", transform: "translate(-50%, -50%)" }} onPointerDown={event => { event.preventDefault(); startDragging(item, event); }} onPointerMove={event => { if (resizeOffsets.current[item.id]) resizeDesign(item, event); else if (dragOffsets.current[item.id]) dragDesign(item, event); }} onPointerUp={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} onPointerCancel={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} title="Drag to position the design"><DesignArtwork design={itemDesign} club={itemClub} small garmentTone={/(?:ACW|WHT|WHI|WHITE|NAT|CRM)-front\.webp$/i.test(item.image_url ?? "") ? "light" : /(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? "dark" : "unknown"} /><span className="generated-garment-resize" role="presentation" onPointerDown={event => startResizing(item, event)} title="Drag corner to resize proportionally" /></div>
-            {item.catalogue_products?.product_code === "GD57" && item.drawstrings_url && <img className="generated-garment-strings" src={item.drawstrings_url} alt="" aria-hidden="true" />}
+            {isGd57Hoodie && <img className="generated-garment-strings" src={`data:image/webp;base64,${GD57_ORIGINAL_STRINGS}`} alt="" aria-hidden="true" />}
           </div>
           <div className="generated-product-copy"><strong>{item.product_title}</strong><p>{item.clubs?.club_name ?? "Club"} · {item.catalogue_products?.product_code ?? ""} · {item.design_name}</p><div className="generated-product-swatches"><span style={{background:item.primary_colour}}/><span style={{background:item.secondary_colour}}/></div><div className="print-placement-controls"><strong>Print placement</strong><p>Drag the artwork directly on the garment. Save once and every colour/product using this garment template will inherit the same position.</p><label>Design size <input type="range" min="15" max="70" value={placement.scale} onChange={e => setPlacementDrafts(all => ({ ...all, [item.id]: { ...placement, scale: Number(e.target.value) } }))}/><span>{placement.scale}%</span></label><button className="button button-secondary" type="button" disabled={saving} onClick={() => void savePlacement(item)}>Save template placement</button></div></div>
         </article>;
