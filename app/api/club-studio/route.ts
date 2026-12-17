@@ -32,7 +32,7 @@ async function authorised() {
 }
 const designs: Record<string, string> = { "bold-stack": "Echo Type", "archived": "Archived", "rochdale-heritage": "Rochdale Heritage", "bay-script": "Bay Script", "shirt-stripes-badge": "Club Colours & Badge" };
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   try {
     const supabase = await db();
@@ -46,6 +46,10 @@ export async function GET() {
     if (garments.error) throw garments.error;
     if (generated.error) throw generated.error;
     if (templatePlacements.error) throw templatePlacements.error;
+    const requestedClubId = new URL(request.url).searchParams.get("club_id");
+    const targetClubId = requestedClubId && (clubs.data ?? []).some((club: any) => club.id === requestedClubId)
+      ? requestedClubId
+      : (clubs.data ?? [])[0]?.id;
     const generatedRows = generated.data ?? [];
     const folders = [...new Set(generatedRows.map((item: any) => item.catalogue_products?.image_folder).filter((folder: unknown): folder is string => typeof folder === "string" && !!folder))];
     const imageByFolder: Record<string, string> = {};
@@ -66,6 +70,9 @@ export async function GET() {
     // have never had a badge uploaded (or where an old upload is incomplete).
     const badgeStorage = supabase.storage.from("product-catalogue");
     const clubsWithBadges = await Promise.all((clubs.data ?? []).map(async (club: any) => {
+      // Only the active club needs its badge in this response. This keeps the
+      // storage verification to one request instead of one request per saved club.
+      if (club.id !== targetClubId) return { ...club, badge_url: null };
       const path = "club-badges/" + club.id + "/badge.png";
       const { data: badgeFile, error: badgeError } = await badgeStorage.download(path);
       if (badgeError || !badgeFile) return { ...club, badge_url: null };
