@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     const storage = supabase.storage.from("product-catalogue");
     const { data: existingFiles, error: listError } = await storage.list("gd57", { limit: 1000 });
     if (listError) throw listError;
-    const previousVariants = (existingFiles ?? []).filter(file => file.name.startsWith(slug + "-") && /-[0-9A-F]{6}-front\\.webp$/i.test(file.name)).map(file => "gd57/" + file.name);
+    const previousVariants = (existingFiles ?? []).filter(file => file.name.startsWith(slug + "-") && /-[0-9A-F]{6}-front\.webp$/i.test(file.name)).map(file => "gd57/" + file.name);
     if (previousVariants.length) { const { error: removeError } = await storage.remove(previousVariants); if (removeError) throw removeError; }
     const { error } = await storage.upload(path, image, { contentType: "image/webp", upsert: true, cacheControl: "3600" });
     if (error) throw error;
