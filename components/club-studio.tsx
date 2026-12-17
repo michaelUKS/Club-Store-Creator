@@ -57,7 +57,12 @@ export function ClubStudio() {
   const [error, setError] = useState("");
   const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);
   const [drawstringsFile, setDrawstringsFile] = useState<File | null>(null);
-  const [uploadingLayers, setUploadingLayers] = useState(false);\n  const [hoodieColourName, setHoodieColourName] = useState("Navy");\n  const [hoodieColour, setHoodieColour] = useState("#172B4D");\n  const [hoodieColourPreview, setHoodieColourPreview] = useState("");\n  const [savingHoodieColour, setSavingHoodieColour] = useState(false);\n  const [savedHoodieColours, setSavedHoodieColours] = useState<{ name: string; hex: string; url: string }[]>([]);
+  const [uploadingLayers, setUploadingLayers] = useState(false);
+  const [hoodieColourName, setHoodieColourName] = useState("Navy");
+  const [hoodieColour, setHoodieColour] = useState("#172B4D");
+  const [hoodieColourPreview, setHoodieColourPreview] = useState("");
+  const [savingHoodieColour, setSavingHoodieColour] = useState(false);
+  const [savedHoodieColours, setSavedHoodieColours] = useState<{ name: string; hex: string; url: string }[]>([]);
 
   async function load(preferredClubId?: string) {
     setLoading(true);
