@@ -70,9 +70,15 @@ export async function GET() {
     const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
     const generatedWithImages = generatedRows.map((item: any) => {
       const shared = placementByTemplate.get(item.design_id + ":" + item.catalogue_products?.product_code) as any;
+      // PostgREST can return a joined relation as either an object or a one-item
+      // array depending on relationship metadata. Resolve the club by its FK as
+      // well, so the saved badge is never lost when rendering generated products.
+      const joinedClub = Array.isArray(item.clubs) ? item.clubs[0] : item.clubs;
+      const clubId = item.club_id ?? joinedClub?.id;
+      const badgeUrl = clubId ? badgeByClub.get(clubId) ?? null : null;
       return ({
       ...item,
-      clubs: item.clubs ? { ...item.clubs, badge_url: badgeByClub.get(item.clubs.id) ?? null } : item.clubs,
+      clubs: joinedClub ? { ...joinedClub, badge_url: badgeUrl } : joinedClub,
       ...(shared ? { print_x: shared.print_x, print_y: shared.print_y, print_scale: shared.print_scale } : {}),
       image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
       drawstrings_url: item.catalogue_products?.product_code === "GD57" ? drawstringsByFolder[item.catalogue_products.image_folder] ?? null : null
