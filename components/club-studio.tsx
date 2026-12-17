@@ -121,7 +121,9 @@ export function ClubStudio() {
   async function load(preferredClubId?: string) {
     setLoading(true);
     try {
-      const response = await fetch("/api/club-studio", { cache: "no-store" });
+      const badgeClubId = preferredClubId || selectedClubId;
+      const endpoint = badgeClubId ? "/api/club-studio?club_id=" + encodeURIComponent(badgeClubId) : "/api/club-studio";
+      const response = await fetch(endpoint, { cache: "no-store" });
       const data = await response.json() as { clubs?: Club[]; garments?: Garment[]; generated?: Generated[]; error?: string };
       if (!response.ok) throw new Error(data.error || "Could not load club studio.");
       setClubs(data.clubs ?? []); setGarments(data.garments ?? []); setGenerated(data.generated ?? []);
@@ -141,6 +143,7 @@ export function ClubStudio() {
     if (found) { setEditingId(found.id); setClub({ club_name: found.club_name, primary_colour: found.primary_colour, secondary_colour: found.secondary_colour, established_year: found.established_year ? String(found.established_year) : "" }); setBadgeUrl(found.badge_url ?? null); setBadgeFile(null); }
     else { setEditingId(""); setClub(initialClub); setBadgeUrl(null); setBadgeFile(null); }
     setMessage(""); setError("");
+    if (id) void load(id);
   }
   async function saveClub() {
     setSaving(true); setError(""); setMessage("");
