@@ -140,7 +140,7 @@ export function ClubStudio() {
             const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
             const min = Math.min(r, g, b);
             if (light > 190 && min > 165) continue;
-            const brightness = Math.max(0.16, Math.min(1.28, (light + 30) / 105));
+            const brightness = Math.max(0.35, Math.min(1.35, (light + 50) / 100));
             pixels.data[i] = Math.min(255, Math.round(target[0] * brightness));
             pixels.data[i + 1] = Math.min(255, Math.round(target[1] * brightness));
             pixels.data[i + 2] = Math.min(255, Math.round(target[2] * brightness));
