@@ -118,7 +118,9 @@ export function ClubStudio() {
       image.src = url;
     });
   }
-  const hoodieMaster = generated.find(item => item.catalogue_products?.product_code === "GD57" && item.image_url);\n  const hoodieMasterUrl = hoodieMaster?.image_url ?? "";\n  const hoodieStringsUrl = hoodieMaster?.drawstrings_url ?? "";
+  const hoodieMaster = generated.find(item => item.catalogue_products?.product_code === "GD57" && item.image_url);
+  const hoodieMasterUrl = hoodieMaster?.image_url ?? "";
+  const hoodieStringsUrl = hoodieMaster?.drawstrings_url ?? "";
   function recolourHoodie(sourceUrl: string, hex: string, stringsUrl: string): Promise<Blob> {
     return new Promise((resolve, reject) => {
       const image = new Image();
@@ -144,7 +146,12 @@ export function ClubStudio() {
             pixels.data[i + 2] = Math.min(255, Math.round(target[2] * brightness));
           }
           context.putImageData(pixels, 0, 0);
-          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not export the recoloured hoodie image.")), "image/webp", 0.96);
+          const exportImage = () => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not export the recoloured hoodie image.")), "image/webp", 0.96);
+          const strings = new Image();
+          strings.crossOrigin = "anonymous";
+          strings.onload = () => { context.drawImage(strings, 0, 0, canvas.width, canvas.height); exportImage(); };
+          strings.onerror = () => reject(new Error("Could not load the separate drawstrings layer. Please re-upload the hoodie layers."));
+          strings.src = stringsUrl;
         } catch (error) { reject(error); }
       };
       image.onerror = () => reject(new Error("Could not load the black hoodie master image for recolouring. Please check the image is available."));
@@ -163,7 +170,8 @@ export function ClubStudio() {
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [hoodieMasterUrl, hoodieStringsUrl, hoodieColour]);
   async function saveHoodieColour() {
-    if (!hoodieMasterUrl) { setError("Create a GD57 hoodie product first so the black master template is available."); return; }\n    if (!hoodieStringsUrl) { setError("Upload the separate transparent drawstrings layer first. This keeps the cords independent from the hoodie colour."); return; }
+    if (!hoodieMasterUrl) { setError("Create a GD57 hoodie product first so the black master template is available."); return; }
+    if (!hoodieStringsUrl) { setError("Upload the separate transparent drawstrings layer first. This keeps the cords independent from the hoodie colour."); return; }
     if (!hoodieColourName.trim()) { setError("Enter a name for this hoodie colour."); return; }
     setSavingHoodieColour(true); setError(""); setMessage("");
     try {
