@@ -70,7 +70,12 @@ export async function GET() {
       image_url: item.catalogue_products?.image_folder ? imageByFolder[item.catalogue_products.image_folder] ?? null : null,
       drawstrings_url: item.catalogue_products?.product_code === "GD57" ? drawstringsByFolder[item.catalogue_products.image_folder] ?? null : null
     }); });
-    return NextResponse.json({ clubs: clubs.data ?? [], garments: garments.data ?? [], generated: generatedWithImages });
+    const clubsWithBadges = await Promise.all((clubs.data ?? []).map(async (club: any) => {
+      const { data: badgeFiles } = await supabase.storage.from("product-catalogue").list("club-badges/" + club.id, { limit: 10 });
+      const badge = (badgeFiles ?? []).find((file) => file.name === "badge.png");
+      return { ...club, badge_url: badge ? supabase.storage.from("product-catalogue").getPublicUrl("club-badges/" + club.id + "/badge.png").data.publicUrl + "?v=" + encodeURIComponent(badge.updated_at ?? badge.created_at ?? "") : null };
+    }));
+    return NextResponse.json({ clubs: clubsWithBadges, garments: garments.data ?? [], generated: generatedWithImages });
   } catch (error) {
     return NextResponse.json({ error: errorMessage(error) || "Could not load club studio." }, { status: 500 });
   }
@@ -78,10 +83,27 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
-  let body: Record<string, unknown>;
-  try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
+  const isMultipart = request.headers.get("content-type")?.includes("multipart/form-data");
+  let body: Record<string, unknown> = {};
+  let form: FormData | null = null;
+  if (isMultipart) form = await request.formData();
+  else { try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); } }
   try {
     const supabase = await db();
+    if (form?.get("action") === "upload_club_badge") {
+      const clubId = String(form.get("club_id") ?? "");
+      const file = form.get("badge");
+      if (!clubId || !(file instanceof File)) return NextResponse.json({ error: "Choose a club and PNG badge." }, { status: 400 });
+      if (file.type !== "image/png" || !file.name.toLowerCase().endsWith(".png")) return NextResponse.json({ error: "Only PNG badge images are accepted." }, { status: 400 });
+      if (file.size < 1 || file.size > 5 * 1024 * 1024) return NextResponse.json({ error: "The badge must be between 1 byte and 5 MB." }, { status: 400 });
+      const { data: club, error: clubError } = await supabase.from("clubs").select("id").eq("id", clubId).single();
+      if (clubError || !club) return NextResponse.json({ error: "Club not found. Save the club details first." }, { status: 404 });
+      const path = "club-badges/" + clubId + "/badge.png";
+      const { error: uploadError } = await supabase.storage.from("product-catalogue").upload(path, file, { contentType: "image/png", upsert: true, cacheControl: "0" });
+      if (uploadError) throw uploadError;
+      const badgeUrl = supabase.storage.from("product-catalogue").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+      return NextResponse.json({ badge_url: badgeUrl });
+    }
     if (body.action === "save_club") {
       const clubName = String(body.club_name ?? "").trim().slice(0, 100);
       const primary = String(body.primary_colour ?? "");
