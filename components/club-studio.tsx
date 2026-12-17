@@ -79,6 +79,7 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
 }
 
 export function ClubStudio() {
+  const [activeTab, setActiveTab] = useState<"design" | "garment">("design");
   const [clubs, setClubs] = useState<Club[]>([]);
   const [garments, setGarments] = useState<Garment[]>([]);
   const [generated, setGenerated] = useState<Generated[]>([]);
@@ -94,8 +95,8 @@ export function ClubStudio() {
   const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);
   const [drawstringsFile, setDrawstringsFile] = useState<File | null>(null);
   const [uploadingLayers, setUploadingLayers] = useState(false);
-  const [hoodieColourName, setHoodieColourName] = useState("Navy");
-  const [hoodieColour, setHoodieColour] = useState("#172B4D");
+  const [hoodieColourName, setHoodieColourName] = useState("White");
+  const [hoodieColour, setHoodieColour] = useState("#DFE4EC");
   const [hoodieColourPreview, setHoodieColourPreview] = useState("");
   const [savingHoodieColour, setSavingHoodieColour] = useState(false);
   const [savedHoodieColours, setSavedHoodieColours] = useState<{ name: string; hex: string; url: string }[]>([]);
@@ -286,6 +287,11 @@ export function ClubStudio() {
 
   return <section className="club-studio-page">
     <div className="catalogue-heading"><div><p className="eyebrow">WORKSPACE · DESIGN STUDIO</p><h1>Club design studio</h1><p className="muted">Set up a club identity, choose a design and apply it to your blank garments.</p></div><a className="button button-secondary" href="/dashboard">Dashboard</a></div>
+    <div className="studio-tab-bar" role="tablist" aria-label="Studio workspace">
+      <button type="button" role="tab" aria-selected={activeTab === "design"} className={activeTab === "design" ? "studio-tab active" : "studio-tab"} onClick={() => setActiveTab("design")}>Design studio</button>
+      <button type="button" role="tab" aria-selected={activeTab === "garment"} className={activeTab === "garment" ? "studio-tab active" : "studio-tab"} onClick={() => setActiveTab("garment")}>Garment setup</button>
+    </div>
+    {activeTab === "design" && <>
     <div className="studio-columns">
       <section className="studio-panel club-identity-panel">
         <div className="manager-card-heading"><div><p className="eyebrow">STEP 01</p><h2>Club details</h2></div><span className="manager-step">01</span></div>
@@ -306,6 +312,9 @@ export function ClubStudio() {
       </section>
     </div>
 
+    </>}
+
+    {activeTab === "garment" && <>
         <section className="studio-section hoodie-colour-creator">
       <div className="studio-section-heading"><div><p className="eyebrow">GARMENT COLOUR TOOL</p><h2>Create a hoodie colour</h2><p className="muted">Recolour the black GD57 master photograph while retaining its fabric shading and texture. Drawstrings remain a separate layer.</p></div></div>
       <div className="hoodie-colour-layout">
@@ -330,6 +339,9 @@ export function ClubStudio() {
       <button className="button button-primary" type="button" disabled={uploadingLayers || !hoodieBaseFile || !drawstringsFile} onClick={() => void uploadHoodieLayers()}>{uploadingLayers ? "Uploading layers…" : "Upload hoodie layers"}</button>
     </section>
 
+    </>}
+
+    {activeTab === "design" && <>
 <section className="studio-section">
       <div className="studio-section-heading"><div><p className="eyebrow">STEP 02</p><h2>Choose a design template</h2><p className="muted">Choose from the original Echo Type and the three new clubwear designs.</p></div><span className="selection-count">{selectedDesigns.length} selected</span></div>
       <div className="design-template-grid">{designs.map((design, index) => <article className={selectedDesigns.includes(design.id) ? "design-template selected" : "design-template"} key={design.id}>
@@ -368,6 +380,8 @@ export function ClubStudio() {
         </article>;
       })}</div> : <p className="muted">Save the selected club and create its T-shirt or hoodie product above. Each garment has one template editor; drag the artwork directly on the photograph and save it once.</p>}
     </section>
+    </>}
+    {error && <p className="form-message form-error">{error}</p>}{message && <p className="form-message form-success">{message}</p>}
     {loading && <p className="muted studio-loading">Loading your saved clubs and garments…</p>}
   </section>;
 }
