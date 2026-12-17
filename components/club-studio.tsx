@@ -150,7 +150,7 @@ export function ClubStudio() {
       const data = await response.json() as { badge_url?: string; error?: string };
       if (!response.ok || !data.badge_url) throw new Error(data.error || "Could not upload club badge.");
       setBadgeUrl(data.badge_url); setBadgeFile(null); setMessage("Club badge uploaded.");
-      await load(editingId);
+      setClubs(current => current.map(item => item.id === editingId ? { ...item, badge_url: data.badge_url! } : item));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not upload club badge."); }
     finally { setUploadingBadge(false); }
   }
