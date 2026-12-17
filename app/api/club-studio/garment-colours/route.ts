@@ -42,7 +42,8 @@ export async function POST(request: Request) {
     }
     if (!colourName || !/^#[0-9A-F]{6}$/.test(hex)) return NextResponse.json({ error: "Enter a colour name and choose a valid colour." }, { status: 400 });
     const slug = colourName.normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toUpperCase();
-    const reservedCodes = new Set(["ACY","ASA","ASH","AZA","BLK","CHA","CHY","CNB","DCH","DHE","FCHE","FDGN","FDPR","FOR","GAR","GHE","GOL","HEL","IGN","IND","LBL","LPI","MAR","MGR","MIN","NAV","OGO","ORA","ORC","PUR","RED","ROY","SAN","SAP","SGY","SYG","SYO","VIO","WHI"]);\n    if (!slug || reservedCodes.has(slug)) return NextResponse.json({ error: "That name conflicts with an existing supplier colour code. Choose a more distinctive colour name." }, { status: 400 });
+    const reservedCodes = new Set(["ACY","ASA","ASH","AZA","BLK","CHA","CHY","CNB","DCH","DHE","FCHE","FDGN","FDPR","FOR","GAR","GHE","GOL","HEL","IGN","IND","LBL","LPI","MAR","MGR","MIN","NAV","OGO","ORA","ORC","PUR","RED","ROY","SAN","SAP","SGY","SYG","SYO","VIO","WHI"]);
+    if (!slug || reservedCodes.has(slug)) return NextResponse.json({ error: "That name conflicts with an existing supplier colour code. Choose a more distinctive colour name." }, { status: 400 });
     const secret = setting("SUPABASE_SECRET_KEY") || setting("SUPABASE_SERVICE_ROLE_KEY");
     if (!secret) throw new Error("Supabase server key is missing from the production Worker runtime secrets.");
     const supabase = createClient(setting("NEXT_PUBLIC_SUPABASE_URL") || "https://rdkuvojbiqmqeqfyeato.supabase.co", secret, { auth: { persistSession: false, autoRefreshToken: false } });
