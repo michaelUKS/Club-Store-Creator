@@ -110,7 +110,15 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
     default: art = <><text x="180" y="158" textAnchor="middle" fill={s} fontSize="116" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif">{initial}</text>{text(name.toUpperCase(),180,190,name.length>18?16:21,p,900,"middle",1)}{text("CLUB GOODS",180,216,10,s,800,"middle",3)}</>;
   }
   return <div className="design-artwork-wrap">
-    <svg {...common} className={small ? "design-art design-art-small" : "design-art"}>{art}</svg>
+    <svg {...common} className={small ? "design-art design-art-small" : "design-art"} filter={small ? `url(#${svgId}-fabric-print)` : undefined}>
+      <defs>
+        <filter id={svgId + "-fabric-print"} x="-3%" y="-3%" width="106%" height="106%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="2" seed="8" result="fabricGrain"/>
+          <feDisplacementMap in="SourceGraphic" in2="fabricGrain" scale="0.65" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+      {art}
+    </svg>
     {(design.id === "shirt-stripes-badge" || design.id === "badge-only" || design.id === "left-chest-badge") && club.badge_url && <img className={design.id === "shirt-stripes-badge" ? "design-artwork-badge" : "design-artwork-badge design-artwork-badge-only"} src={club.badge_url} alt="" draggable={false} onError={event => { event.currentTarget.style.display = "none"; }} />}
     {(design.id === "badge-only" || design.id === "left-chest-badge") && !club.badge_url && <div className="design-artwork-badge-placeholder">Upload a club badge to preview this design</div>}
   </div>;
