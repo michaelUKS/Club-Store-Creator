@@ -48,7 +48,12 @@ export async function POST(request: Request) {
     if (!secret) throw new Error("Supabase server key is missing from the production Worker runtime secrets.");
     const supabase = createClient(setting("NEXT_PUBLIC_SUPABASE_URL") || "https://rdkuvojbiqmqeqfyeato.supabase.co", secret, { auth: { persistSession: false, autoRefreshToken: false } });
     const path = "gd57/" + slug + "-" + hex.slice(1) + "-front.webp";
-    const { error } = await supabase.storage.from("product-catalogue").upload(path, image, { contentType: "image/webp", upsert: true, cacheControl: "3600" });
+    const storage = supabase.storage.from("product-catalogue");
+    const { data: existingFiles, error: listError } = await storage.list("gd57", { limit: 1000 });
+    if (listError) throw listError;
+    const previousVariants = (existingFiles ?? []).filter(file => file.name.startsWith(slug + "-") && /-[0-9A-F]{6}-front\\.webp$/i.test(file.name)).map(file => "gd57/" + file.name);
+    if (previousVariants.length) { const { error: removeError } = await storage.remove(previousVariants); if (removeError) throw removeError; }
+    const { error } = await storage.upload(path, image, { contentType: "image/webp", upsert: true, cacheControl: "3600" });
     if (error) throw error;
     const url = supabase.storage.from("product-catalogue").getPublicUrl(path).data.publicUrl;
     return NextResponse.json({ success: true, colour_name: colourName, hex, image_url: url, message: colourName + " hoodie template saved to the product catalogue." });
