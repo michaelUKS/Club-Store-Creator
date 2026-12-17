@@ -118,8 +118,8 @@ export function ClubStudio() {
       image.src = url;
     });
   }
-  const hoodieMasterUrl = generated.find(item => item.catalogue_products?.product_code === "GD57" && item.image_url)?.image_url ?? "";
-  function recolourHoodie(sourceUrl: string, hex: string): Promise<Blob> {
+  const hoodieMaster = generated.find(item => item.catalogue_products?.product_code === "GD57" && item.image_url);\n  const hoodieMasterUrl = hoodieMaster?.image_url ?? "";\n  const hoodieStringsUrl = hoodieMaster?.drawstrings_url ?? "";
+  function recolourHoodie(sourceUrl: string, hex: string, stringsUrl: string): Promise<Blob> {
     return new Promise((resolve, reject) => {
       const image = new Image();
       image.crossOrigin = "anonymous";
@@ -152,22 +152,22 @@ export function ClubStudio() {
     });
   }
   useEffect(() => {
-    if (!hoodieMasterUrl) { setHoodieColourPreview(""); return; }
+    if (!hoodieMasterUrl || !hoodieStringsUrl) { setHoodieColourPreview(""); return; }
     let objectUrl = "";
     let cancelled = false;
-    void recolourHoodie(hoodieMasterUrl, hoodieColour).then(blob => {
+    void recolourHoodie(hoodieMasterUrl, hoodieColour, hoodieStringsUrl).then(blob => {
       if (cancelled) return;
       objectUrl = URL.createObjectURL(blob);
       setHoodieColourPreview(objectUrl);
     }).catch(() => setHoodieColourPreview(""));
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
-  }, [hoodieMasterUrl, hoodieColour]);
+  }, [hoodieMasterUrl, hoodieStringsUrl, hoodieColour]);
   async function saveHoodieColour() {
-    if (!hoodieMasterUrl) { setError("Create a GD57 hoodie product first so the black master template is available."); return; }
+    if (!hoodieMasterUrl) { setError("Create a GD57 hoodie product first so the black master template is available."); return; }\n    if (!hoodieStringsUrl) { setError("Upload the separate transparent drawstrings layer first. This keeps the cords independent from the hoodie colour."); return; }
     if (!hoodieColourName.trim()) { setError("Enter a name for this hoodie colour."); return; }
     setSavingHoodieColour(true); setError(""); setMessage("");
     try {
-      const blob = await recolourHoodie(hoodieMasterUrl, hoodieColour);
+      const blob = await recolourHoodie(hoodieMasterUrl, hoodieColour, hoodieStringsUrl);
       const form = new FormData();
       form.append("image", new File([blob], "hoodie-colour.webp", { type: "image/webp" }));
       form.append("colour_name", hoodieColourName.trim());
@@ -239,11 +239,11 @@ export function ClubStudio() {
         <section className="studio-section hoodie-colour-creator">
       <div className="studio-section-heading"><div><p className="eyebrow">GARMENT COLOUR TOOL</p><h2>Create a hoodie colour</h2><p className="muted">Recolour the black GD57 master photograph while retaining its fabric shading and texture. Drawstrings remain a separate layer.</p></div></div>
       <div className="hoodie-colour-layout">
-        <div className="hoodie-colour-preview">{hoodieColourPreview ? <img src={hoodieColourPreview} alt={hoodieColourName + " hoodie preview"} /> : <p>{hoodieMasterUrl ? "Preparing colour preview…" : "Create a GD57 hoodie product first to load the black master template."}</p>}</div>
+        <div className="hoodie-colour-preview">{hoodieColourPreview ? <img src={hoodieColourPreview} alt={hoodieColourName + " hoodie preview"} /> : <p>{!hoodieMasterUrl ? "Create a GD57 hoodie product first to load the black master template." : !hoodieStringsUrl ? "Upload the separate transparent drawstrings layer above before creating colour variants." : "Preparing colour preview…"}</p>}</div>
         <div className="hoodie-colour-controls">
           <label className="studio-label">Colour name<input value={hoodieColourName} onChange={e => setHoodieColourName(e.target.value)} maxLength={40} placeholder="e.g. Navy"/></label>
           <label className="studio-label hoodie-colour-wheel">Choose hoodie colour<input type="color" value={hoodieColour} onChange={e => setHoodieColour(e.target.value)}/><span className="hoodie-hex-value">{hoodieColour.toUpperCase()}</span></label>
-          <button className="button button-primary" type="button" disabled={savingHoodieColour || !hoodieMasterUrl || !hoodieColourPreview || !hoodieColourName.trim()} onClick={() => void saveHoodieColour()}>{savingHoodieColour ? "Saving colour…" : "Save as product colour template"}</button>
+          <button className="button button-primary" type="button" disabled={savingHoodieColour || !hoodieMasterUrl || !hoodieStringsUrl || !hoodieColourPreview || !hoodieColourName.trim()} onClick={() => void saveHoodieColour()}>{savingHoodieColour ? "Saving colour…" : "Save as product colour template"}</button>
           <p className="studio-footnote">Saving creates a permanent WebP image in the GD57 product-catalogue folder. The original black master is never overwritten.</p>
           {savedHoodieColours.length > 0 && <div className="saved-hoodie-colours"><strong>Colours saved in this session</strong><div>{savedHoodieColours.map(item => <span key={item.name} title={item.name} style={{background:item.hex}} />)}</div></div>}
         </div>
