@@ -61,14 +61,22 @@ export async function GET() {
       else if (selected) imageByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + selected.name).data.publicUrl;
       if (uploadedCords) drawstringsByFolder[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + uploadedCords.name).data.publicUrl;
     }));
-    // Badge uploads use a deterministic per-club object path. Do not depend on
-    // Storage list() metadata to decide whether the badge exists: list responses
-    // can omit or delay object metadata even when the public object is available.
-    // Returning the stable URL also means the badge is restored whenever a saved
-    // club is selected, without asking the user to upload it again.
-    const clubsWithBadges = (clubs.data ?? []).map((club: any) => ({
-      ...club,
-      badge_url: supabase.storage.from("product-catalogue").getPublicUrl("club-badges/" + club.id + "/badge.png").data.publicUrl + "?v=" + Date.now()
+    // Only expose a badge URL when the saved object exists and contains a real PNG.
+    // This prevents the browser from rendering a broken-image icon for clubs that
+    // have never had a badge uploaded (or where an old upload is incomplete).
+    const badgeStorage = supabase.storage.from("product-catalogue");
+    const clubsWithBadges = await Promise.all((clubs.data ?? []).map(async (club: any) => {
+      const path = "club-badges/" + club.id + "/badge.png";
+      const { data: badgeFile, error: badgeError } = await badgeStorage.download(path);
+      if (badgeError || !badgeFile) return { ...club, badge_url: null };
+      const signature = new Uint8Array(await badgeFile.slice(0, 8).arrayBuffer());
+      const validPng = signature.length === 8 &&
+        signature[0] === 0x89 && signature[1] === 0x50 && signature[2] === 0x4e && signature[3] === 0x47 &&
+        signature[4] === 0x0d && signature[5] === 0x0a && signature[6] === 0x1a && signature[7] === 0x0a;
+      return {
+        ...club,
+        badge_url: validPng ? badgeStorage.getPublicUrl(path).data.publicUrl + "?v=" + Date.now() : null
+      };
     }));
     const badgeByClub = new Map(clubsWithBadges.map((club: any) => [club.id, club.badge_url]));
     const placementByTemplate = new Map((templatePlacements.data ?? []).map((p: any) => [p.design_id + ":" + p.product_code, p]));
@@ -107,12 +115,26 @@ export async function POST(request: Request) {
       const file = form.get("badge");
       if (!clubId || !(file instanceof File)) return NextResponse.json({ error: "Choose a club and PNG badge." }, { status: 400 });
       if (file.type !== "image/png" || !file.name.toLowerCase().endsWith(".png")) return NextResponse.json({ error: "Only PNG badge images are accepted." }, { status: 400 });
-      if (file.size < 1 || file.size > 5 * 1024 * 1024) return NextResponse.json({ error: "The badge must be between 1 byte and 5 MB." }, { status: 400 });
+      if (file.size < 8 || file.size > 5 * 1024 * 1024) return NextResponse.json({ error: "The badge must be a valid PNG between 8 bytes and 5 MB." }, { status: 400 });
+      const pngSignature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+      if (pngSignature[0] !== 0x89 || pngSignature[1] !== 0x50 || pngSignature[2] !== 0x4e || pngSignature[3] !== 0x47 ||
+          pngSignature[4] !== 0x0d || pngSignature[5] !== 0x0a || pngSignature[6] !== 0x1a || pngSignature[7] !== 0x0a) {
+        return NextResponse.json({ error: "This file is not a valid PNG image. Please choose the original PNG badge." }, { status: 400 });
+      }
       const { data: club, error: clubError } = await supabase.from("clubs").select("id").eq("id", clubId).single();
       if (clubError || !club) return NextResponse.json({ error: "Club not found. Save the club details first." }, { status: 404 });
       const path = "club-badges/" + clubId + "/badge.png";
       const { error: uploadError } = await supabase.storage.from("product-catalogue").upload(path, file, { contentType: "image/png", upsert: true, cacheControl: "0" });
       if (uploadError) throw uploadError;
+      // Read the uploaded object back so the UI only reports success once Storage
+      // can serve the exact PNG that will be used in the product preview.
+      const { data: storedBadge, error: verifyError } = await supabase.storage.from("product-catalogue").download(path);
+      if (verifyError || !storedBadge) throw verifyError ?? new Error("The badge was uploaded but could not be read back from Storage.");
+      const storedSignature = new Uint8Array(await storedBadge.slice(0, 8).arrayBuffer());
+      if (storedSignature[0] !== 0x89 || storedSignature[1] !== 0x50 || storedSignature[2] !== 0x4e || storedSignature[3] !== 0x47 ||
+          storedSignature[4] !== 0x0d || storedSignature[5] !== 0x0a || storedSignature[6] !== 0x1a || storedSignature[7] !== 0x0a) {
+        throw new Error("The stored badge could not be verified as a PNG image.");
+      }
       const badgeUrl = supabase.storage.from("product-catalogue").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
       return NextResponse.json({ badge_url: badgeUrl });
     }
