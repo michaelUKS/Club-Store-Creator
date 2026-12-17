@@ -72,7 +72,7 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
         {text("EST. " + (year === "YEAR" ? "YOUR YEAR" : year),180,42,11,"#111111",800,"middle",3)}
         <path d="M18 99 H342" stroke="#111111" strokeWidth="1.5" opacity=".8"/>
         <path d="M18 104 H342" stroke="#111111" strokeWidth=".8" opacity=".6"/>
-        {text(displayName,180,137,nameSize,"#111111",900,"middle",.2)}
+        {text(displayName,180,137,nameSize,"#C62828",900,"middle",.2)}
         {text("FOOTBALL CLUB",180,177,16,"#111111",900,"middle",3)}
         {text("SUPPORT YOUR CLUB",180,211,9,"#111111",800,"middle",2.4)}
         <circle cx="315" cy="204" r="17" fill="#111111"/>
