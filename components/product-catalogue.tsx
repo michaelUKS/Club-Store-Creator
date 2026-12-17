@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const colours = [
   { code: "ACW", name: "Arctic White", hex: "#f4f3ef" },
@@ -36,9 +36,9 @@ const hoodieColourCodes = [
 
 const storageRoot = "https://rdkuvojbiqmqeqfyeato.supabase.co/storage/v1/object/public/product-catalogue";
 
-function ProductPhoto({ folder, code, view, productName }: { folder: string; code: string; view: "front" | "back"; productName: string }) {
+function ProductPhoto({ folder, code, view, productName, srcOverride }: { folder: string; code: string; view: "front" | "back"; productName: string; srcOverride?: string }) {
   const [failed, setFailed] = useState(false);
-  const src = `${storageRoot}/${folder}/${code}-${view}.webp`;
+  const src = srcOverride && view === "front" ? srcOverride : `${storageRoot}/${folder}/${code}-${view}.webp`;
   if (failed) return <div className="garment-photo-missing"><strong>Product photograph unavailable</strong><span>Check that the ${productName} image pack has been uploaded for colour ${code}.</span></div>;
   return <img className="garment-photo" src={src} alt={`${productName} ${code} ${view} view`} onError={() => setFailed(true)} />;
 }
@@ -51,7 +51,7 @@ export function ProductCatalogue() {
   const [view, setView] = useState<"front" | "back">("front");
   const selected = colours.find((colour) => colour.code === selectedCode) ?? colours[0];
   const filtered = useMemo(() => colours.filter((colour) => (colour.name + " " + colour.code).toLowerCase().includes(query.toLowerCase())), [query]);
-  const filteredHoodies = useMemo(() => hoodieColourCodes.filter((code) => code.toLowerCase().includes(query.toLowerCase())), [query]);
+  const allHoodieCodes = [...new Set([...hoodieColourCodes, ...savedHoodieTemplates.map(item => item.code)])];\n  const filteredHoodies = useMemo(() => allHoodieCodes.filter((code) => (code + " " + (savedHoodieTemplates.find(item => item.code === code)?.name ?? "")).toLowerCase().includes(query.toLowerCase())), [query, savedHoodieTemplates]);\n  const selectedSavedHoodie = savedHoodieTemplates.find(item => item.code === selectedHoodieCode);
 
   return (
     <section className="catalogue-page">
@@ -86,18 +86,18 @@ export function ProductCatalogue() {
           <article className="garment-card">
             <div className="garment-image-stage">
               <div className="garment-image-toolbar"><span className="image-label">PENCARRIE PRODUCT PHOTOGRAPH</span><div className="image-view-switch"><button type="button" className={view === "front" ? "active" : ""} onClick={() => setView("front")}>Front</button><button type="button" className={view === "back" ? "active" : ""} onClick={() => setView("back")}>Back</button></div></div>
-              <ProductPhoto key={`gd57-${selectedHoodieCode}-${view}`} folder="gd57" code={selectedHoodieCode} view={view} productName="Gildan GD57 hoodie" />
+              <ProductPhoto key={`gd57-${selectedHoodieCode}-${view}`} folder="gd57" code={selectedHoodieCode} view={view} productName="Gildan GD57 hoodie" srcOverride={selectedSavedHoodie?.image_url} />
             </div>
             <div className="garment-card-body"><div className="garment-kicker">Gildan · GD57 (18500)</div><h2>Heavy Blend™ Hooded Sweatshirt</h2><p className="muted">Classic-fit hooded sweatshirt with a double-lined hood, drawcord and front pouch pocket.</p><div className="garment-facts"><span><strong>270–280gsm</strong><small>Fabric weight</small></span><span><strong>50/50</strong><small>Cotton / polyester</small></span><span><strong>S–5XL</strong><small>Adult size range</small></span></div><a className="supplier-link" href="https://www.pencarrie.com/catalogue/products/GD57-gildan-heavy-blend-hooded-sweatshirt" target="_blank" rel="noreferrer">View supplier product ↗</a></div>
           </article>
           <aside className="colour-panel">
-            <div className="colour-panel-heading"><div><h2>Available colours</h2><p>{hoodieColourCodes.length} uploaded PenCarrie colours</p></div><span className="colour-code">{selectedHoodieCode}</span></div>
+            <div className="colour-panel-heading"><div><h2>Available colours</h2><p>{hoodieColourCodes.length} supplier colours · {savedHoodieTemplates.length} custom templates</p></div><span className="colour-code">{selectedHoodieCode}</span></div>
             <label className="colour-search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search colour codes..." /></label>
             <div className="colour-grid">
-              {filteredHoodies.map((code) => <button key={code} className={selectedHoodieCode === code ? "colour-option selected" : "colour-option"} onClick={() => { setSelectedHoodieCode(code); setView("front"); }} aria-pressed={selectedHoodieCode === code}><span className="colour-swatch" style={{ backgroundColor: "#e6e6e6" }} /><span className="colour-name">{code}</span><span className="colour-code-small">GD57</span></button>)}
+              {filteredHoodies.map((code) => <button key={code} className={selectedHoodieCode === code ? "colour-option selected" : "colour-option"} onClick={() => { setSelectedHoodieCode(code); setView("front"); }} aria-pressed={selectedHoodieCode === code}><span className="colour-swatch" style={{ backgroundColor: savedHoodieTemplates.find(item => item.code === code)?.hex ?? "#e6e6e6" }} /><span className="colour-name">{savedHoodieTemplates.find(item => item.code === code)?.name ?? code}</span><span className="colour-code-small">{savedHoodieTemplates.some(item => item.code === code) ? "CUSTOM" : "GD57"}</span></button>)}
             </div>
             {filteredHoodies.length === 0 && <p className="muted no-colours">No colour codes match that search.</p>}
-            <div className="selected-colour"><span className="selected-swatch" style={{ backgroundColor: "#e6e6e6" }} /><div><small>SELECTED COLOUR CODE</small><strong>{selectedHoodieCode}</strong></div></div>
+            <div className="selected-colour"><span className="selected-swatch" style={{ backgroundColor: selectedSavedHoodie?.hex ?? "#e6e6e6" }} /><div><small>SELECTED COLOUR</small><strong>{selectedSavedHoodie?.name ?? selectedHoodieCode}</strong></div></div>
           </aside>
         </div>
       ) : <div className="coming-soon-panel"><span>＋</span><h2>Sweatshirts</h2><p>We’ll add the PenCarrie blank styles, colour options and product photography here next.</p></div>}
