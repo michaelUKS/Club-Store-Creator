@@ -59,10 +59,10 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
     }
     case "shirt-stripes-badge": {
       art = <g>
-        <path d="M10 108 C82 102 278 102 350 108 L350 123 C278 117 82 117 10 123 Z" fill={p}/>
-        <path d="M10 130 C82 124 278 124 350 130 L350 145 C278 139 82 139 10 145 Z" fill={s}/>
-        <circle cx="180" cy="126.5" r="27" fill="#FFFFFF" stroke={p} strokeWidth="3"/>
-        <circle cx="180" cy="126.5" r="22" fill="none" stroke={s} strokeWidth="1.5"/>
+        <path d="M10 112 C82 108 278 108 350 112 L350 121 C278 117 82 117 10 121 Z" fill={p}/>
+        <path d="M10 129 C82 125 278 125 350 129 L350 138 C278 134 82 134 10 138 Z" fill={s}/>
+        <circle cx="180" cy="125" r="23" fill="#FFFFFF" stroke={p} strokeWidth="2.5"/>
+        <circle cx="180" cy="125" r="19" fill="none" stroke={s} strokeWidth="1.2"/>
       </g>; break;
     }
     case "bay-script": {
