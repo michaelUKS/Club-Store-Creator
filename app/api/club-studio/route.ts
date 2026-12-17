@@ -147,7 +147,11 @@ export async function POST(request: Request) {
         product_title: club.club_name + " " + garment.product_name + " - " + designs[designId],
         primary_colour: club.primary_colour, secondary_colour: club.secondary_colour, established_year: club.established_year,
         design_text: club.club_name,
-        ...(placement ? { print_x: placement.print_x, print_y: placement.print_y, print_scale: placement.print_scale } : {})
+        // The database requires a complete placement for every generated product.
+        // Use the editor's standard starting position unless a saved template exists.
+        print_x: placement?.print_x ?? 50,
+        print_y: placement?.print_y ?? 31,
+        print_scale: placement?.print_scale ?? 42
       }); }));
       if (!rows.length) return NextResponse.json({ error: "No active garments matched the selection." }, { status: 400 });
       const { data, error } = await supabase.from("club_design_products").upsert(rows, { onConflict: "club_id,catalogue_product_id,design_id" }).select("*");
