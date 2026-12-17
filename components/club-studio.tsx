@@ -1,13 +1,16 @@
 "use client";
 
-import { type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
 type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
 type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; drawstrings_url?: string | null; print_x?: number; print_y?: number; print_scale?: number; created_at: string; clubs?: { id: string; club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
 type Design = { id: string; name: string; strap: string; detail: string };
 const designs: Design[] = [
-  { id: "bold-stack", name: "Echo Type", strap: "REPEATED CLUB WORDMARK", detail: "Five bold repeated club-name lines with alternating outline and solid lettering." }
+  { id: "bold-stack", name: "Echo Type", strap: "REPEATED CLUB WORDMARK", detail: "Five bold repeated club-name lines with alternating outline and solid lettering." },
+  { id: "archived", name: "Archived", strap: "VINTAGE ARCHIVE WORDMARK", detail: "Tall arched serif lettering with a clean established-year line beneath." },
+  { id: "rochdale-heritage", name: "Rochdale Heritage", strap: "CLASSIC FOOTBALL CLUB BADGE", detail: "Traditional collegiate club lettering, founding year and a compact circular monogram." },
+  { id: "bay-script", name: "Bay Script", strap: "SCRIPT BACK PRINT", detail: "Oversized elegant club wordmark, flowing script subtitle and a small founding-year crest." }
 ];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
 
@@ -24,13 +27,46 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
   };
   const p = inkFor(club.primary_colour), s = inkFor(club.secondary_colour);
   const year = club.established_year.trim() || "YEAR";
+  const svgId = useId();
   const common = { width: "100%", height: "100%", viewBox: "0 0 360 260", role: "img", "aria-label": design.name + " preview" } as const;
   const text = (value: string, x: number, y: number, size: number, fill = p, weight = 800, anchor: "middle" | "start" | "end" = "middle", spacing = 1) => <text x={x} y={y} textAnchor={anchor} fill={fill} fontSize={size} fontWeight={weight} letterSpacing={spacing} fontFamily="Arial, Helvetica, sans-serif">{value}</text>;
   let art;
   switch (design.id) {
     case "club-classic": art = <>{text("EST. " + year,180,48,13,s,700,"middle",3)}{text(name.toUpperCase(),180,126, name.length>17?24:31,p,900,"middle",.3)}<path d="M55 148 H305" stroke={s} strokeWidth="7"/>{text("FOOTBALL CLUB",180,184,17,p,800,"middle",4)}{text("CLUB GOODS · SUPPORTER RANGE",180,215,9,s,700,"middle",2)}</>; break;
     case "roundel": art = <><circle cx="180" cy="130" r="104" fill="none" stroke={p} strokeWidth="9"/><circle cx="180" cy="130" r="87" fill="none" stroke={s} strokeWidth="3"/>{text(name.toUpperCase(),180,117,name.length>17?15:19,p,900,"middle",1.5)}{text(initial,180,158,36,s,900,"middle",1)}{text("EST. 20XX",180,198,10,p,800,"middle",3)}</>; break;
-    case "bold-stack": { const echoSize = name.length > 15 ? 23 : name.length > 10 ? 27 : 32; const echo = (y: number, solid = false) => <text x="178" y={y} textAnchor="middle" fill={solid ? p : "none"} stroke={solid ? "none" : s} strokeWidth={solid ? 0 : 1.7} paintOrder="stroke" strokeLinejoin="round" fontSize={echoSize} fontWeight="900" fontStyle="italic" letterSpacing="-1.1" fontFamily="Arial Black, Arial, Helvetica, sans-serif">{name.toUpperCase()}</text>; art = <g>{echo(49)}{echo(79)}{echo(109,true)}{echo(139)}{echo(169)}</g>; break; }
+    case "archived": {
+      const archivedYear = year === "YEAR" ? "2023" : year;
+      art = <g>
+        <defs><path id={svgId + "-arch"} d="M48 143 Q180 8 312 143" /></defs>
+        <text fill={p} fontSize="48" fontWeight="500" letterSpacing="1.5" fontFamily="Georgia, 'Times New Roman', serif"><textPath href={"#" + svgId + "-arch"} startOffset="50%" textAnchor="middle">ARCHIVED</textPath></text>
+        {text("EST. " + archivedYear,180,183,22,s,700,"middle",4)}
+      </g>; break;
+    }
+    case "rochdale-heritage": {
+      const shortYear = (year === "YEAR" ? "1907" : year).slice(-2);
+      art = <g>
+        {text("THE DALE",180,48,11,s,700,"middle",3)}
+        {text(name.toUpperCase(),180,91,name.length>17?27:36,p,900,"middle",1)}
+        {text("ASSOCIATION FOOTBALL CLUB",180,116,12,p,800,"middle",1.2)}
+        {text("19",103,174,24,p,900,"middle",1)}
+        <circle cx="180" cy="160" r="38" fill="none" stroke={p} strokeWidth="3"/>
+        <circle cx="180" cy="160" r="31" fill="none" stroke={s} strokeWidth="1.5"/>
+        {text(initial,180,168,24,p,900,"middle",0)}
+        {text(shortYear,257,174,24,p,900,"middle",1)}
+        {text("UNITED KINGDOM",180,222,9,s,700,"middle",3)}
+      </g>; break;
+    }
+    case "bay-script": {
+      const bayName = name.toUpperCase();
+      art = <g>
+        <text x="180" y="105" textAnchor="middle" fill={p} fontSize={bayName.length>12?48:62} fontWeight="400" letterSpacing="1" fontFamily="Georgia, 'Times New Roman', serif">{bayName}</text>
+        <text x="180" y="145" textAnchor="middle" fill={p} fontSize="31" fontStyle="italic" fontWeight="500" fontFamily="'Brush Script MT', 'Segoe Script', cursive">Football Club</text>
+        {text("SINCE " + (year === "YEAR" ? "2024" : year),180,174,11,p,700,"middle",3)}
+        <circle cx="180" cy="216" r="22" fill="none" stroke={p} strokeWidth="1.8"/>
+        <circle cx="180" cy="216" r="17" fill="none" stroke={s} strokeWidth="1"/>
+        {text(initial.slice(0,2),180,220,13,p,800,"middle",0)}
+      </g>; break;
+    }
     case "varsity": art = <><path d="M38 43 H322 V216 H38 Z" fill="none" stroke={p} strokeWidth="5"/><path d="M48 53 H312 V206 H48 Z" fill="none" stroke={s} strokeWidth="2"/>{text(initial,180,151,90,p,900,"middle",0)}{text(name.toUpperCase(),180,183,name.length>17?12:16,s,900,"middle",1.5)}{text("ATHLETIC DEPT. · 01",180,200,9,p,800,"middle",2)}</>; break;
     case "heritage": art = <>{text("THE",180,52,13,s,700,"middle",5)}{text(name.toUpperCase(),180,111,name.length>17?22:30,p,900,"middle",.5)}<path d="M75 132 H285" stroke={p} strokeWidth="2"/>{text("FOUNDED ON PRIDE",180,166,14,s,800,"middle",2)}{text("COMMUNITY · PASSION · PRIDE",180,196,9,p,700,"middle",1.5)}</>; break;
     case "minimal": art = <><rect x="36" y="67" width="9" height="93" rx="3" fill={s}/>{text(name.toUpperCase(),64,105,name.length>18?19:25,p,900,"start",.3)}<path d="M64 124 H270" stroke={s} strokeWidth="4"/>{text("CLUB GOODS",64,151,11,p,800,"start",3)}</>; break;
@@ -292,7 +328,7 @@ export function ClubStudio() {
     </section>
 
 <section className="studio-section">
-      <div className="studio-section-heading"><div><p className="eyebrow">STEP 02</p><h2>Choose a design template</h2><p className="muted">We are starting with Echo Type. We will add further designs once its placement and print quality are right.</p></div><span className="selection-count">{selectedDesigns.length} selected</span></div>
+      <div className="studio-section-heading"><div><p className="eyebrow">STEP 02</p><h2>Choose a design template</h2><p className="muted">Choose from the original Echo Type and the three new clubwear designs.</p></div><span className="selection-count">{selectedDesigns.length} selected</span></div>
       <div className="design-template-grid">{designs.map((design, index) => <article className={selectedDesigns.includes(design.id) ? "design-template selected" : "design-template"} key={design.id}>
         <button className="design-select" type="button" onClick={() => toggleDesign(design.id)} aria-pressed={selectedDesigns.includes(design.id)}><span className="design-number">{String(index+1).padStart(2,"0")}</span><span className="design-check">{selectedDesigns.includes(design.id) ? "✓" : "+"}</span></button>
         <div className="design-preview"><DesignArtwork design={design} club={previewClub}/></div>
@@ -309,9 +345,9 @@ export function ClubStudio() {
       <p className="studio-footnote">This creates saved product designs linked to the club and blank garment. It does not publish to Shopify or start checkout.</p>
     </section>
 
-    <section className="studio-section generated-section"><div className="studio-section-heading"><div><p className="eyebrow">STEP 04 · TEMPLATE EDITOR</p><h2>Position Echo Type on each garment</h2></div></div>
+    <section className="studio-section generated-section"><div className="studio-section-heading"><div><p className="eyebrow">STEP 04 · TEMPLATE EDITOR</p><h2>Position designs on each garment</h2></div></div>
       {generated.filter(item => item.clubs?.id === selectedClubId).length ? <div className="generated-product-grid">{generated.filter(item => item.clubs?.id === selectedClubId).map(item => {
-        const itemDesign = designs[0];
+        const itemDesign = designs.find(design => design.id === item.design_id) ?? designs[0];
         const placement = placementFor(item);
         const itemClub = { club_name: item.clubs?.club_name ?? "Club", primary_colour: item.primary_colour, secondary_colour: item.secondary_colour, established_year: item.established_year ? String(item.established_year) : "" };
         // Resolve the hoodie asset directly from its product title as well as the
