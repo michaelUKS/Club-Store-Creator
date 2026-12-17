@@ -172,7 +172,7 @@ export async function POST(request: Request) {
     if (body.action === "save_template_placement") {
       const productId = String(body.product_id ?? "");
       const x = Number(body.x), y = Number(body.y), scale = Number(body.scale);
-      if (!productId || !Number.isFinite(x) || x < 20 || x > 80 || !Number.isFinite(y) || y < 12 || y > 75 || !Number.isFinite(scale) || scale < 15 || scale > 70) return NextResponse.json({ error: "Template placement values are outside the allowed range." }, { status: 400 });
+      if (!productId || !Number.isFinite(x) || x < 20 || x > 80 || !Number.isFinite(y) || y < 12 || y > 75 || !Number.isFinite(scale) || scale < 15 || scale > 80) return NextResponse.json({ error: "Template placement values are outside the allowed range." }, { status: 400 });
       const { data: product, error: productError } = await supabase.from("club_design_products").select("design_id,catalogue_products(product_code)").eq("id", productId).single();
       if (productError || !product) throw productError ?? new Error("Product not found.");
       const garmentCode = (product as any).catalogue_products?.product_code;
@@ -184,7 +184,7 @@ export async function POST(request: Request) {
     if (body.action === "update_placement") {
       const productId = String(body.product_id ?? "");
       const x = Number(body.x), y = Number(body.y), scale = Number(body.scale);
-      if (!productId || !Number.isFinite(x) || x < 20 || x > 80 || !Number.isFinite(y) || y < 12 || y > 75 || !Number.isFinite(scale) || scale < 15 || scale > 70) {
+      if (!productId || !Number.isFinite(x) || x < 20 || x > 80 || !Number.isFinite(y) || y < 12 || y > 75 || !Number.isFinite(scale) || scale < 15 || scale > 80) {
         return NextResponse.json({ error: "Print placement values are outside the allowed range." }, { status: 400 });
       }
       const { data, error } = await supabase.from("club_design_products").update({ print_x: x, print_y: y, print_scale: scale }).eq("id", productId).select("id,print_x,print_y,print_scale").single();
