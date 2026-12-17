@@ -381,3 +381,11 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 
 /* Original PSD drawstrings, registered to the GD57 photograph and layered over print artwork. */
 .generated-garment-strings { position:absolute; z-index:2; inset:0; display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+
+/* Hoodie layer upload and original drawstrings foreground. */
+.hoodie-layer-upload-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:18px 0 12px; }
+.hoodie-layer-upload .studio-label { display:grid; gap:8px; padding:15px; border:1px solid var(--border); border-radius:10px; background:rgba(255,255,255,.025); color:var(--text); font-size:12px; font-weight:700; }
+.hoodie-layer-upload input[type="file"] { width:100%; min-width:0; color:var(--muted); font:inherit; font-size:11px; }
+.hoodie-layer-upload .studio-label small { color:var(--muted); font-size:10px; font-weight:400; overflow-wrap:anywhere; }
+.generated-garment-drawstrings { position:absolute; z-index:2; inset:0; display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+@media (max-width:650px) { .hoodie-layer-upload-grid { grid-template-columns:1fr; } }
