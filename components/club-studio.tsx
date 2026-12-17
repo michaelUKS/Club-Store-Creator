@@ -10,11 +10,12 @@ const designs: Design[] = [
   { id: "bold-stack", name: "Echo Type", strap: "REPEATED CLUB WORDMARK", detail: "Five bold repeated club-name lines with alternating outline and solid lettering." },
   { id: "archived", name: "Archived", strap: "VINTAGE ARCHIVE WORDMARK", detail: "Tall arched serif lettering with a clean established-year line beneath." },
   { id: "rochdale-heritage", name: "Rochdale Heritage", strap: "CLASSIC FOOTBALL CLUB BADGE", detail: "Traditional collegiate club lettering, founding year and a compact circular monogram." },
-  { id: "bay-script", name: "Bay Script", strap: "SCRIPT BACK PRINT", detail: "Oversized elegant club wordmark, flowing script subtitle and a small founding-year crest." }
+  { id: "bay-script", name: "Bay Script", strap: "SCRIPT BACK PRINT", detail: "Oversized elegant club wordmark, flowing script subtitle and a small founding-year crest." },
+  { id: "shirt-stripes-badge", name: "Club Colours & Badge", strap: "CHEST STRIPES WITH CENTRED BADGE", detail: "A separate shirt-front design with two horizontal club-colour stripes and the saved club badge centred over them." }
 ];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
 
-function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string; established_year: string }; small?: boolean; garmentTone?: "light" | "dark" | "unknown" }) {
+function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string; established_year: string; badge_url?: string | null }; small?: boolean; garmentTone?: "light" | "dark" | "unknown" }) {
   const name = club.club_name.trim() || "YOUR CLUB";
   const initial = name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "FC";
   const inkFor = (colour: string) => {
@@ -54,6 +55,14 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
         {text(initial,180,168,24,p,900,"middle",0)}
         {text(shortYear,257,174,24,p,900,"middle",1)}
         {text("UNITED KINGDOM",180,222,9,s,700,"middle",3)}
+      </g>; break;
+    }
+    case "shirt-stripes-badge": {
+      art = <g>
+        <path d="M18 91 C95 87 265 87 342 91 L342 116 C265 112 95 112 18 116 Z" fill={p}/>
+        <path d="M18 145 C95 141 265 141 342 145 L342 170 C265 166 95 166 18 170 Z" fill={s}/>
+        <circle cx="180" cy="130" r="35" fill="#FFFFFF" stroke="#D7DCE2" strokeWidth="2"/>
+        {club.badge_url ? <image href={club.badge_url} x="151" y="101" width="58" height="58" preserveAspectRatio="xMidYMid meet" /> : <>{text(initial,180,138,22,p,900,"middle",0)}</>}
       </g>; break;
     }
     case "bay-script": {
@@ -376,7 +385,7 @@ export function ClubStudio() {
       <div className="studio-section-heading"><div><p className="eyebrow">STEP 02</p><h2>Choose a design template</h2><p className="muted">Choose from the original Echo Type and the three new clubwear designs.</p></div><span className="selection-count">{selectedDesigns.length} selected</span></div>
       <div className="design-template-grid">{designs.map((design, index) => <article className={selectedDesigns.includes(design.id) ? "design-template selected" : "design-template"} key={design.id}>
         <button className="design-select" type="button" onClick={() => toggleDesign(design.id)} aria-pressed={selectedDesigns.includes(design.id)}><span className="design-number">{String(index+1).padStart(2,"0")}</span><span className="design-check">{selectedDesigns.includes(design.id) ? "✓" : "+"}</span></button>
-        <div className="design-preview"><DesignArtwork design={design} club={previewClub}/></div>
+        <div className="design-preview"><DesignArtwork design={design} club={{ ...previewClub, badge_url: badgeUrl }}/></div>
         <div className="design-template-copy"><strong>{design.name}</strong><p>{design.detail}</p></div>
       </article>)}</div>
     </section>
@@ -394,7 +403,7 @@ export function ClubStudio() {
       {generated.filter(item => item.clubs?.id === selectedClubId).length ? <div className="generated-product-grid">{generated.filter(item => item.clubs?.id === selectedClubId).map(item => {
         const itemDesign = designs.find(design => design.id === item.design_id) ?? designs[0];
         const placement = placementFor(item);
-        const itemClub = { club_name: item.clubs?.club_name ?? "Club", primary_colour: item.primary_colour, secondary_colour: item.secondary_colour, established_year: item.established_year ? String(item.established_year) : "" };
+        const itemClub = { club_name: item.clubs?.club_name ?? "Club", primary_colour: item.primary_colour, secondary_colour: item.secondary_colour, established_year: item.established_year ? String(item.established_year) : "", badge_url: item.clubs?.badge_url ?? null };
         // Resolve the hoodie asset directly from its product title as well as the
         // optional joined product code, so the base layer cannot disappear if that
         // relationship is absent in the API response.
@@ -404,13 +413,6 @@ export function ClubStudio() {
         return <article className="generated-product-card" key={item.id}>
           <div className="generated-garment-stage">
             {garmentImageUrl ? <img className="generated-garment-photo" src={garmentImageUrl} alt={item.product_title + " blank garment"} onError={event => { event.currentTarget.alt = "Garment photograph failed to load"; }} /> : <div className="generated-garment-placeholder">Product photograph unavailable</div>}
-            {isTshirt && <div className="generated-shirt-identity" aria-hidden="true">
-              <svg viewBox="0 0 100 125" preserveAspectRatio="none">
-                <path d="M 7 44 C 23 42 37 42.7 50 43.4 C 63 42.7 77 42 93 44" fill="none" stroke={item.primary_colour} strokeWidth="2.8" strokeLinecap="butt" />
-                <path d="M 7 49.8 C 23 47.8 37 48.5 50 49.2 C 63 48.5 77 47.8 93 49.8" fill="none" stroke={item.secondary_colour} strokeWidth="2.8" strokeLinecap="butt" />
-              </svg>
-              {item.clubs?.badge_url && <span className="generated-shirt-badge"><img src={item.clubs.badge_url} alt="" /></span>}
-            </div>}
             <div className={"generated-garment-art" + (/\/(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? " dark-fabric" : "")} style={{ left: placement.x + "%", top: placement.y + "%", width: placement.scale + "%", transform: "translate(-50%, -50%)" }} onPointerDown={event => { event.preventDefault(); startDragging(item, event); }} onPointerMove={event => { if (resizeOffsets.current[item.id]) resizeDesign(item, event); else if (dragOffsets.current[item.id]) dragDesign(item, event); }} onPointerUp={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} onPointerCancel={() => { delete dragOffsets.current[item.id]; delete resizeOffsets.current[item.id]; }} title="Drag to position the design"><DesignArtwork design={itemDesign} club={itemClub} small garmentTone={/(?:ACW|WHT|WHI|WHITE|NAT|CRM)-front\.webp$/i.test(item.image_url ?? "") ? "light" : /(?:BLK|BLU|NVY|DKG)-front\.webp$/i.test(item.image_url ?? "") ? "dark" : "unknown"} /><span className="generated-garment-resize" role="presentation" onPointerDown={event => startResizing(item, event)} title="Drag corner to resize proportionally" /></div>
             {isGd57Hoodie && item.drawstrings_url && <img className="generated-garment-drawstrings" src={item.drawstrings_url} alt="" aria-hidden="true" />}
           </div>
