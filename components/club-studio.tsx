@@ -149,7 +149,24 @@ export function ClubStudio() {
           const exportImage = () => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not export the recoloured hoodie image.")), "image/webp", 0.96);
           const strings = new Image();
           strings.crossOrigin = "anonymous";
-          strings.onload = () => { context.drawImage(strings, 0, 0, canvas.width, canvas.height); exportImage(); };
+          strings.onload = () => {
+            context.drawImage(strings, 0, 0, canvas.width, canvas.height);
+            const cordPixels = context.getImageData(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < cordPixels.data.length; i += 4) {
+              const alpha = cordPixels.data[i + 3];
+              if (!alpha) continue;
+              const r = cordPixels.data[i], g = cordPixels.data[i + 1], b = cordPixels.data[i + 2];
+              const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              const min = Math.min(r, g, b);
+              if (light > 190 && min > 165) continue;
+              const brightness = Math.max(0.35, Math.min(1.35, (light + 50) / 100));
+              cordPixels.data[i] = Math.min(255, Math.round(target[0] * brightness));
+              cordPixels.data[i + 1] = Math.min(255, Math.round(target[1] * brightness));
+              cordPixels.data[i + 2] = Math.min(255, Math.round(target[2] * brightness));
+            }
+            context.putImageData(cordPixels, 0, 0);
+            exportImage();
+          };
           strings.onerror = () => reject(new Error("Could not load the separate drawstrings layer. Please re-upload the hoodie layers."));
           strings.src = stringsUrl;
         } catch (error) { reject(error); }
