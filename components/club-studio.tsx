@@ -62,7 +62,7 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
         <path d="M10 112 C82 108 278 108 350 112 L350 121 C278 117 82 117 10 121 Z" fill={p}/>
         <path d="M10 129 C82 125 278 125 350 129 L350 138 C278 134 82 134 10 138 Z" fill={s}/>
         <circle cx="180" cy="125" r="23" fill="#FFFFFF"/>
-        {club.badge_url && <image href={club.badge_url} x="159" y="104" width="42" height="42" preserveAspectRatio="xMidYMid meet" />}
+
         <circle cx="180" cy="125" r="23" fill="none" stroke={p} strokeWidth="2.5"/>
         <circle cx="180" cy="125" r="19" fill="none" stroke={s} strokeWidth="1.2"/>
       </g>; break;
@@ -86,7 +86,10 @@ function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }:
     case "community": art = <>{text("MORE THAN",180,62,18,s,900,"middle",4)}{text("A CLUB",180,108,38,p,900,"middle",2)}{text(name.toUpperCase(),180,157,name.length>18?19:25,s,900,"middle",.5)}{text("BUILT BY THE COMMUNITY",180,195,10,p,800,"middle",2)}</>; break;
     default: art = <><text x="180" y="158" textAnchor="middle" fill={s} fontSize="116" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif">{initial}</text>{text(name.toUpperCase(),180,190,name.length>18?16:21,p,900,"middle",1)}{text("CLUB GOODS",180,216,10,s,800,"middle",3)}</>;
   }
-  return <svg {...common} className={small ? "design-art design-art-small" : "design-art"}>{art}</svg>;
+  return <div className="design-artwork-wrap">
+    <svg {...common} className={small ? "design-art design-art-small" : "design-art"}>{art}</svg>
+    {design.id === "shirt-stripes-badge" && club.badge_url && <img className="design-artwork-badge" src={club.badge_url} alt="" draggable={false} onError={event => { event.currentTarget.style.display = "none"; }} />}
+  </div>;
 }
 
 export function ClubStudio() {
