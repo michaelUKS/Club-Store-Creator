@@ -43,7 +43,11 @@ function ProductPhoto({ folder, code, view, productName, srcOverride }: { folder
   return <img className="garment-photo" src={src} alt={`${productName} ${code} ${view} view`} onError={() => setFailed(true)} />;
 }
 
+type SavedHoodieTemplate = { code: string; name: string; hex: string; image_url: string };
+
 export function ProductCatalogue() {
+  const [savedHoodieTemplates, setSavedHoodieTemplates] = useState<SavedHoodieTemplate[]>([]);
+  useEffect(() => { void fetch("/api/club-studio/garment-colours", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then(data => { if (Array.isArray(data?.templates)) setSavedHoodieTemplates(data.templates); }).catch(() => {}); }, []);
   const [selectedCode, setSelectedCode] = useState("ACW");
   const [selectedHoodieCode, setSelectedHoodieCode] = useState("BLK");
   const [query, setQuery] = useState("");
