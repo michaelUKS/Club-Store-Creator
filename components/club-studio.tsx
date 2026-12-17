@@ -54,7 +54,7 @@ export function ClubStudio() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);\n  const [drawstringsFile, setDrawstringsFile] = useState<File | null>(null);\n  const [uploadingLayers, setUploadingLayers] = useState(false);
 
   async function load(preferredClubId?: string) {
     setLoading(true);
@@ -101,6 +101,36 @@ export function ClubStudio() {
   function dragDesign(item: Generated, event: ReactPointerEvent<HTMLDivElement>) { const stage = event.currentTarget.parentElement; if (!stage) return; const rect = stage.getBoundingClientRect(); const offset = dragOffsets.current[item.id] ?? { x: 0, y: 0 }; const x = Math.max(20, Math.min(80, ((event.clientX - rect.left) / rect.width) * 100 - offset.x)); const y = Math.max(12, Math.min(75, ((event.clientY - rect.top) / rect.height) * 100 - offset.y)); const current = placementFor(item); setPlacementDrafts(all => ({ ...all, [item.id]: { ...current, x, y } })); }
   function resizeDesign(item: Generated, event: ReactPointerEvent<HTMLDivElement>) { const offset = resizeOffsets.current[item.id]; if (!offset) return; const delta = ((event.clientX - offset.startX) / offset.stageWidth) * 100; const scale = Math.max(12, Math.min(70, offset.startScale + delta)); const current = placementFor(item); setPlacementDrafts(all => ({ ...all, [item.id]: { ...current, scale } })); }
   async function savePlacement(item: Generated) { const placement = placementFor(item); const productCode = item.catalogue_products?.product_code; if (!productCode) { setError("Could not identify the garment for this template."); return; } setSaving(true); setError(""); setMessage(""); try { const response = await fetch("/api/club-studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "save_template_placement", product_id: item.id, ...placement }) }); const data = await response.json() as { error?: string }; if (!response.ok) throw new Error(data.error || "Could not save template placement."); setGenerated(all => all.map(row => row.design_id === item.design_id && row.catalogue_products?.product_code === productCode ? { ...row, print_x: placement.x, print_y: placement.y, print_scale: placement.scale } : row)); setPlacementDrafts(all => { const next = { ...all }; for (const row of generated) if (row.design_id === item.design_id && row.catalogue_products?.product_code === productCode) delete next[row.id]; return next; }); setMessage("Template placement saved. It will be used for every product made with this design and garment."); } catch (e) { setError(e instanceof Error ? e.message : "Could not save template placement."); } finally { setSaving(false); } }
+  function imageSize(file: File): Promise<{ width: number; height: number }> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => { URL.revokeObjectURL(url); resolve({ width: image.naturalWidth, height: image.naturalHeight }); };
+      image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("One of the selected files is not a readable image.")); };
+      image.src = url;
+    });
+  }
+  async function uploadHoodieLayers() {
+    if (!hoodieBaseFile || !drawstringsFile) { setError("Choose both hoodie images before uploading."); return; }
+    setUploadingLayers(true); setError(""); setMessage("");
+    try {
+      const [baseSize, cordsSize] = await Promise.all([imageSize(hoodieBaseFile), imageSize(drawstringsFile)]);
+      if (baseSize.width !== cordsSize.width || baseSize.height !== cordsSize.height) {
+        throw new Error(`The images must have identical dimensions. Hoodie: ${baseSize.width}×${baseSize.height}; drawstrings: ${cordsSize.width}×${cordsSize.height}.`);
+      }
+      const form = new FormData();
+      form.append("base_image", hoodieBaseFile);
+      form.append("drawstrings_image", drawstringsFile);
+      const response = await fetch("/api/club-studio/garment-layers", { method: "POST", body: form });
+      const data = await response.json() as { error?: string; message?: string };
+      if (!response.ok) throw new Error(data.error || "Could not upload the hoodie layers.");
+      setMessage(data.message || "Hoodie layers uploaded. Refresh the studio to preview them.");
+      setHoodieBaseFile(null); setDrawstringsFile(null);
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not upload the hoodie layers."); }
+    finally { setUploadingLayers(false); }
+  }
+
   async function createProducts() {
     if (!selectedClubId) { setError("Save the club details first."); return; }
     setSaving(true); setError(""); setMessage("");
