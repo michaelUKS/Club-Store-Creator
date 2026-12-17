@@ -89,7 +89,10 @@ export function ClubStudio() {
   const [selectedDesigns, setSelectedDesigns] = useState<string[]>(["bold-stack"]);
   const [selectedGarments, setSelectedGarments] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);\n  const [badgeFile, setBadgeFile] = useState<File | null>(null);\n  const [badgeUrl, setBadgeUrl] = useState<string | null>(null);\n  const [uploadingBadge, setUploadingBadge] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [badgeFile, setBadgeFile] = useState<File | null>(null);
+  const [badgeUrl, setBadgeUrl] = useState<string | null>(null);
+  const [uploadingBadge, setUploadingBadge] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);
