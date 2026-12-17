@@ -51,7 +51,9 @@ export function ProductCatalogue() {
   const [view, setView] = useState<"front" | "back">("front");
   const selected = colours.find((colour) => colour.code === selectedCode) ?? colours[0];
   const filtered = useMemo(() => colours.filter((colour) => (colour.name + " " + colour.code).toLowerCase().includes(query.toLowerCase())), [query]);
-  const allHoodieCodes = [...new Set([...hoodieColourCodes, ...savedHoodieTemplates.map(item => item.code)])];\n  const filteredHoodies = useMemo(() => allHoodieCodes.filter((code) => (code + " " + (savedHoodieTemplates.find(item => item.code === code)?.name ?? "")).toLowerCase().includes(query.toLowerCase())), [query, savedHoodieTemplates]);\n  const selectedSavedHoodie = savedHoodieTemplates.find(item => item.code === selectedHoodieCode);
+  const allHoodieCodes = [...new Set([...hoodieColourCodes, ...savedHoodieTemplates.map(item => item.code)])];
+  const filteredHoodies = useMemo(() => allHoodieCodes.filter((code) => (code + " " + (savedHoodieTemplates.find(item => item.code === code)?.name ?? "")).toLowerCase().includes(query.toLowerCase())), [query, savedHoodieTemplates]);
+  const selectedSavedHoodie = savedHoodieTemplates.find(item => item.code === selectedHoodieCode);
 
   return (
     <section className="catalogue-page">
