@@ -30,7 +30,7 @@ async function authorised() {
   const jar = await cookies();
   return isValidSession(jar.get(SESSION_COOKIE)?.value, setting("CLUB_STORE_SESSION_SECRET"));
 }
-const designs: Record<string, string> = { "bold-stack": "Echo Type", "archived": "Archived", "rochdale-heritage": "Rochdale Heritage", "bay-script": "Bay Script", "shirt-stripes-badge": "Club Colours & Badge", "badge-only": "Large Club Badge" };
+const designs: Record<string, string> = { "bold-stack": "Echo Type", "archived": "Archived", "rochdale-heritage": "Rochdale Heritage", "bay-script": "Bay Script", "shirt-stripes-badge": "Club Colours & Badge", "badge-only": "Large Club Badge", "left-chest-badge": "Left Chest Badge" };
 
 export async function GET(request: Request) {
   if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
@@ -232,7 +232,8 @@ export async function POST(request: Request) {
         // Use the editor's standard starting position unless a saved template exists.
         print_x: placement?.print_x ?? 50,
         print_y: placement?.print_y ?? 31,
-        print_scale: placement?.print_scale ?? (designId === "shirt-stripes-badge" ? 78 : 42)
+        print_scale: placement?.print_scale ?? (designId === "shirt-stripes-badge" ? 78 : designId === "left-chest-badge" ? 20 : 42),
+        ...(designId === "left-chest-badge" && !placement ? { print_x: 39, print_y: 31 } : {})
       }); }));
       if (!rows.length) return NextResponse.json({ error: "No active garments matched the selection." }, { status: 400 });
       const { data, error } = await supabase.from("club_design_products").upsert(rows, { onConflict: "club_id,catalogue_product_id,design_id" }).select("*");
