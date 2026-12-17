@@ -2,7 +2,7 @@
 
 import { type PointerEvent as ReactPointerEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 
-type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null };
+type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null; badge_url?: string | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
 type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; drawstrings_url?: string | null; print_x?: number; print_y?: number; print_scale?: number; created_at: string; clubs?: { id: string; club_name: string } | null; catalogue_products?: { product_code: string; product_name: string } | null };
 type Design = { id: string; name: string; strap: string; detail: string };
@@ -89,7 +89,7 @@ export function ClubStudio() {
   const [selectedDesigns, setSelectedDesigns] = useState<string[]>(["bold-stack"]);
   const [selectedGarments, setSelectedGarments] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);\n  const [badgeFile, setBadgeFile] = useState<File | null>(null);\n  const [badgeUrl, setBadgeUrl] = useState<string | null>(null);\n  const [uploadingBadge, setUploadingBadge] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);
@@ -110,7 +110,7 @@ export function ClubStudio() {
       setClubs(data.clubs ?? []); setGarments(data.garments ?? []); setGenerated(data.generated ?? []);
       const preferred = preferredClubId || selectedClubId;
       const chosen = data.clubs?.find(c => c.id === preferred) || (!preferred ? data.clubs?.[0] : undefined);
-      if (chosen) { setSelectedClubId(chosen.id); if (!editingId || editingId === chosen.id) { setEditingId(chosen.id); setClub({ club_name: chosen.club_name, primary_colour: chosen.primary_colour, secondary_colour: chosen.secondary_colour, established_year: chosen.established_year ? String(chosen.established_year) : "" }); } }
+      if (chosen) { setSelectedClubId(chosen.id); if (!editingId || editingId === chosen.id) { setEditingId(chosen.id); setClub({ club_name: chosen.club_name, primary_colour: chosen.primary_colour, secondary_colour: chosen.secondary_colour, established_year: chosen.established_year ? String(chosen.established_year) : "" }); setBadgeUrl(chosen.badge_url ?? null); setBadgeFile(null); } }
       if (!selectedGarments.length && data.garments?.length) setSelectedGarments(data.garments.filter(g => ["AT001","GD57"].includes(g.product_code)).map(g => g.product_code));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load club studio."); }
     finally { setLoading(false); }
@@ -121,8 +121,8 @@ export function ClubStudio() {
   function chooseClub(id: string) {
     setSelectedClubId(id);
     const found = clubs.find(c => c.id === id);
-    if (found) { setEditingId(found.id); setClub({ club_name: found.club_name, primary_colour: found.primary_colour, secondary_colour: found.secondary_colour, established_year: found.established_year ? String(found.established_year) : "" }); }
-    else { setEditingId(""); setClub(initialClub); }
+    if (found) { setEditingId(found.id); setClub({ club_name: found.club_name, primary_colour: found.primary_colour, secondary_colour: found.secondary_colour, established_year: found.established_year ? String(found.established_year) : "" }); setBadgeUrl(found.badge_url ?? null); setBadgeFile(null); }
+    else { setEditingId(""); setClub(initialClub); setBadgeUrl(null); setBadgeFile(null); }
     setMessage(""); setError("");
   }
   async function saveClub() {
@@ -134,6 +134,22 @@ export function ClubStudio() {
       setEditingId(data.club.id); setSelectedClubId(data.club.id); setMessage("Club details saved."); await load(data.club.id);
     } catch (e) { setError(e instanceof Error && e.name === "TimeoutError" ? "Saving the club took too long. Please try again." : e instanceof Error ? e.message : "Could not save club."); }
     finally { setSaving(false); }
+  }
+  async function uploadClubBadge() {
+    if (!editingId) { setError("Save the club details before uploading its badge."); return; }
+    if (!badgeFile) { setError("Choose a PNG badge first."); return; }
+    if (badgeFile.type !== "image/png" || !badgeFile.name.toLowerCase().endsWith(".png")) { setError("Please choose a PNG image."); return; }
+    if (badgeFile.size > 5 * 1024 * 1024) { setError("The badge must be 5 MB or smaller."); return; }
+    setUploadingBadge(true); setError(""); setMessage("");
+    try {
+      const form = new FormData(); form.append("action", "upload_club_badge"); form.append("club_id", editingId); form.append("badge", badgeFile);
+      const response = await fetch("/api/club-studio", { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
+      const data = await response.json() as { badge_url?: string; error?: string };
+      if (!response.ok || !data.badge_url) throw new Error(data.error || "Could not upload club badge.");
+      setBadgeUrl(data.badge_url); setBadgeFile(null); setMessage("Club badge uploaded.");
+      await load(editingId);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not upload club badge."); }
+    finally { setUploadingBadge(false); }
   }
   function toggleDesign(id: string) { setSelectedDesigns(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]); }
   function toggleGarment(code: string) { setSelectedGarments(current => current.includes(code) ? current.filter(x => x !== code) : [...current, code]); }
@@ -297,6 +313,17 @@ export function ClubStudio() {
         <div className="manager-card-heading"><div><p className="eyebrow">STEP 01</p><h2>Club details</h2></div><span className="manager-step">01</span></div>
         <label className="studio-label">Saved clubs<select value={selectedClubId} onChange={e => chooseClub(e.target.value)}><option value="">＋ Create a new club</option>{clubs.map(c => <option key={c.id} value={c.id}>{c.club_name}</option>)}</select></label>
         <label className="studio-label">Club name<input value={club.club_name} onChange={e => setClub({ ...club, club_name: e.target.value })} placeholder="e.g. Bonnyrigg Rose" maxLength={100}/></label>
+        <div className="studio-label club-badge-field"><span>Club badge (PNG)</span>
+          <div className="club-badge-upload-row">
+            <div className="club-badge-preview">{badgeUrl ? <img src={badgeUrl} alt={club.club_name + " badge"}/> : <span>No badge uploaded</span>}</div>
+            <div className="club-badge-upload-controls">
+              <input type="file" accept="image/png,.png" onChange={e => setBadgeFile(e.target.files?.[0] ?? null)}/>
+              <small>Transparent PNG recommended · maximum 5 MB</small>
+              <button className="button button-secondary" type="button" disabled={!editingId || !badgeFile || uploadingBadge} onClick={() => void uploadClubBadge()}>{uploadingBadge ? "Uploading badge…" : "Upload badge"}</button>
+              {!editingId && <small>Save the club details first to enable badge upload.</small>}
+            </div>
+          </div>
+        </div>
         <label className="studio-label">Established year<input type="number" inputMode="numeric" min="1800" max="2100" step="1" value={club.established_year} onChange={e => setClub({ ...club, established_year: e.target.value })} placeholder="e.g. 1881"/></label>
         <div className="studio-colour-fields">
           <label className="studio-label">Primary colour<div className="colour-input-row"><input type="color" value={club.primary_colour} onChange={e => setClub({ ...club, primary_colour: e.target.value })}/><input value={club.primary_colour} onChange={e => setClub({ ...club, primary_colour: e.target.value })} maxLength={7}/></div></label>
@@ -307,7 +334,7 @@ export function ClubStudio() {
       </section>
       <section className="studio-panel studio-preview-panel">
         <div className="manager-card-heading"><div><p className="eyebrow">LIVE PREVIEW</p><h2>{club.club_name || "Your club"} identity</h2></div><span className="manager-step">PREVIEW</span></div>
-        <div className="studio-preview-banner"><span className="studio-preview-label">CLUB COLOURS</span><div><span style={{background:club.primary_colour}}/><span style={{background:club.secondary_colour}}/></div><strong>{club.club_name || "CLUB NAME"}</strong></div>
+        <div className="studio-preview-banner">{badgeUrl && <img className="studio-club-badge" src={badgeUrl} alt="" />}<span className="studio-preview-label">CLUB COLOURS</span><div><span style={{background:club.primary_colour}}/><span style={{background:club.secondary_colour}}/></div><strong>{club.club_name || "CLUB NAME"}</strong></div>
         <p className="studio-preview-note">Your club name and colours update the templates below instantly.</p>
       </section>
     </div>
