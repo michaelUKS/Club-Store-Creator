@@ -17,7 +17,20 @@ async function authorised() {
   const jar = await cookies();
   return isValidSession(jar.get(SESSION_COOKIE)?.value, setting("CLUB_STORE_SESSION_SECRET"));
 }
-export async function GET() {\n  if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });\n  try {\n    const secret = setting("SUPABASE_SECRET_KEY") || setting("SUPABASE_SERVICE_ROLE_KEY");\n    if (!secret) throw new Error("Supabase server key is missing from the production Worker runtime secrets.");\n    const supabase = createClient(setting("NEXT_PUBLIC_SUPABASE_URL") || "https://rdkuvojbiqmqeqfyeato.supabase.co", secret, { auth: { persistSession: false, autoRefreshToken: false } });\n    const { data: files, error } = await supabase.storage.from("product-catalogue").list("gd57", { limit: 1000 });\n    if (error) throw error;\n    const templates = (files ?? []).map(file => { const match = file.name.match(/^([A-Z0-9-]+)-([0-9A-F]{6})-front\\.webp$/i); return match ? { code: match[1].toUpperCase(), name: match[1].replace(/-/g, " "), hex: "#" + match[2].toUpperCase(), image_url: supabase.storage.from("product-catalogue").getPublicUrl("gd57/" + file.name).data.publicUrl } : null; }).filter(Boolean);\n    return NextResponse.json({ templates });\n  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Could not load hoodie colour templates." }, { status: 500 }); }\n}\n\nexport async function POST(request: Request) {
+export async function GET() {
+  if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  try {
+    const secret = setting("SUPABASE_SECRET_KEY") || setting("SUPABASE_SERVICE_ROLE_KEY");
+    if (!secret) throw new Error("Supabase server key is missing from the production Worker runtime secrets.");
+    const supabase = createClient(setting("NEXT_PUBLIC_SUPABASE_URL") || "https://rdkuvojbiqmqeqfyeato.supabase.co", secret, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: files, error } = await supabase.storage.from("product-catalogue").list("gd57", { limit: 1000 });
+    if (error) throw error;
+    const templates = (files ?? []).map(file => { const match = file.name.match(/^([A-Z0-9-]+)-([0-9A-F]{6})-front\.webp$/i); return match ? { code: match[1].toUpperCase(), name: match[1].replace(/-/g, " "), hex: "#" + match[2].toUpperCase(), image_url: supabase.storage.from("product-catalogue").getPublicUrl("gd57/" + file.name).data.publicUrl } : null; }).filter(Boolean);
+    return NextResponse.json({ templates });
+  } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Could not load hoodie colour templates." }, { status: 500 }); }
+}
+
+export async function POST(request: Request) {
   if (!(await authorised())) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   try {
     const form = await request.formData();
