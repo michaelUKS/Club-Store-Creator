@@ -39,7 +39,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ clu
     const hasBadge = (badgeFiles ?? []).some((file) => file.name === "badge.png");
     const badgeUrl = hasBadge ? supabase.storage.from("product-catalogue").getPublicUrl(badgePath).data.publicUrl + "?v=" + Date.now() : null;
     const folders = [...new Set((rows ?? []).map((row: any) => row.catalogue_products?.image_folder).filter((value: unknown): value is string => typeof value === "string" && !!value))];
-    const images: Record<string, { code: string; url: string }[]> = {};\n    const drawstrings: Record<string, string> = {};
+    const images: Record<string, { code: string; url: string }[]> = {};
+    const drawstrings: Record<string, string> = {};
     await Promise.all(folders.map(async (folder) => {
       const { data: files } = await supabase.storage.from("product-catalogue").list(folder, { limit: 100, sortBy: { column: "name", order: "asc" } });
       const fronts = (files ?? []).filter((file) => /-front\.(webp|png|jpe?g)$/i.test(file.name));
