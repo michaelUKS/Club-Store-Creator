@@ -33,7 +33,14 @@ export function DesignArtwork({ design, club, small = false, garmentTone = "unkn
   const year = club.established_year.trim() || "YEAR";
   const svgId = useId();
   const common = { width: "100%", height: "100%", viewBox: "0 0 360 260", role: "img", "aria-label": design.name + " preview" } as const;
-  const text = (value: string, x: number, y: number, size: number, fill = p, weight = 800, anchor: "middle" | "start" | "end" = "middle", spacing = 1) => <text x={x} y={y} textAnchor={anchor} fill={fill} fontSize={size} fontWeight={weight} letterSpacing={spacing} fontFamily="Arial, Helvetica, sans-serif">{value}</text>;
+  const text = (value: string, x: number, y: number, size: number, fill = p, weight = 800, anchor: "middle" | "start" | "end" = "middle", spacing = 1) => {
+    // Estimate rendered width and scale long club names down before they reach
+    // the SVG viewBox edge. This preserves natural letter spacing for short copy.
+    const maxWidth = anchor === "middle" ? 332 : 292;
+    const estimatedWidth = value.length * size * 0.61 + Math.max(0, value.length - 1) * spacing;
+    const fittedSize = estimatedWidth > maxWidth ? size * (maxWidth / estimatedWidth) : size;
+    return <text x={x} y={y} textAnchor={anchor} fill={fill} fontSize={fittedSize} fontWeight={weight} letterSpacing={spacing} fontFamily="Arial, Helvetica, sans-serif">{value}</text>;
+  };
   let art;
   switch (design.id) {
     case "club-classic": art = <>{text("EST. " + year,180,48,13,s,700,"middle",3)}{text(name.toUpperCase(),180,126, name.length>17?24:31,p,900,"middle",.3)}<path d="M55 148 H305" stroke={s} strokeWidth="7"/>{text("FOOTBALL CLUB",180,184,17,p,800,"middle",4)}{text("CLUB GOODS · SUPPORTER RANGE",180,215,9,s,700,"middle",2)}</>; break;
@@ -42,7 +49,7 @@ export function DesignArtwork({ design, club, small = false, garmentTone = "unkn
       const archivedYear = year === "YEAR" ? "2023" : year;
       art = <g>
         <defs><path id={svgId + "-arch"} d="M48 143 Q180 8 312 143" /></defs>
-        <text fill={p} fontSize={name.length > 18 ? 25 : name.length > 13 ? 34 : 48} fontWeight="500" letterSpacing="1.5" fontFamily="Georgia, 'Times New Roman', serif"><textPath href={"#" + svgId + "-arch"} startOffset="50%" textAnchor="middle">{name.toUpperCase()}</textPath></text>
+        <text fill={p} fontSize={name.length > 18 ? 25 : name.length > 13 ? 34 : 48} textLength={Math.min(270, name.length * (name.length > 18 ? 15 : name.length > 13 ? 20 : 28))} lengthAdjust="spacingAndGlyphs" fontWeight="500" letterSpacing="1.5" fontFamily="Georgia, 'Times New Roman', serif"><textPath href={"#" + svgId + "-arch"} startOffset="50%" textAnchor="middle">{name.toUpperCase()}</textPath></text>
         {text("EST. " + archivedYear,180,183,22,s,700,"middle",4)}
       </g>; break;
     }
@@ -93,7 +100,7 @@ export function DesignArtwork({ design, club, small = false, garmentTone = "unkn
     case "bay-script": {
       const bayName = name.toUpperCase();
       art = <g>
-        <text x="180" y="105" textAnchor="middle" fill={p} fontSize={bayName.length>12?48:62} fontWeight="400" letterSpacing="1" fontFamily="Georgia, 'Times New Roman', serif">{bayName}</text>
+        <text x="180" y="105" textAnchor="middle" fill={p} fontSize={bayName.length>12?48:62} textLength={Math.min(322, bayName.length * (bayName.length>12?29:37))} lengthAdjust="spacingAndGlyphs" fontWeight="400" letterSpacing="1" fontFamily="Georgia, 'Times New Roman', serif">{bayName}</text>
         <text x="180" y="145" textAnchor="middle" fill={p} fontSize="31" fontStyle="italic" fontWeight="500" fontFamily="'Brush Script MT', 'Segoe Script', cursive">Football Club</text>
         {text("SINCE " + (year === "YEAR" ? "2024" : year),180,174,11,p,700,"middle",3)}
         <circle cx="180" cy="216" r="22" fill="none" stroke={p} strokeWidth="1.8"/>
