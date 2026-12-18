@@ -15,7 +15,6 @@ export const designs: Design[] = [
   { id: "badge-only", name: "Large Club Badge", strap: "OVERSIZED CENTRED CLUB CREST", detail: "A standalone large print of the saved club badge, with no stripes, wording or other decoration." },
   { id: "left-chest-badge", name: "Left Chest Badge", strap: "SMALL CLUB BADGE ON LEFT CHEST", detail: "A neat, smaller version of the saved club badge positioned on the left chest." },
   { id: "diagonal-supporter", name: "Diagonal Supporter", strap: "TWO-COLOUR CLUB GRAPHIC TEE", detail: "Bold diagonal club-colour shapes with the saved club name, football club wording and founding year." },
-  { id: "spiked-wordmark", name: "Spiked Wordmark", strap: "BLACKLETTER FLAME OUTLINE", detail: "The club name in dramatic blackletter lettering, surrounded by an irregular flame-and-spike outline." },
   { id: "offset-initials", name: "Offset Initials", strap: "LAYERED MULTICOLOUR INITIALS", detail: "Large club initials with deliberately offset, stepped colour layers creating a bold dimensional outline." }
 ];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
@@ -86,15 +85,6 @@ export function DesignArtwork({ design, club, small = false, garmentTone = "unkn
         {text("SUPPORT YOUR CLUB",180,211,9,"#D71920",800,"middle",2.4)}
         <circle cx="315" cy="204" r="17" fill="#111111"/>
         {text(initial.slice(0,2),315,209,12,"#D71920",900,"middle",0)}
-      </g>; break;
-    }
-    case "spiked-wordmark": {
-      const word = name.toUpperCase();
-      const fitted = Math.min(300, word.length * 25);
-      art = <g>
-        <path d="M24 91 L12 70 L39 75 L54 49 L75 66 L95 34 L116 63 L143 43 L159 67 L181 31 L201 65 L224 43 L242 67 L265 39 L281 66 L310 51 L303 78 L340 70 L324 99 L345 121 L319 135 L337 157 L306 165 L314 191 L282 184 L265 215 L243 195 L222 222 L203 197 L180 226 L160 198 L136 220 L119 193 L93 214 L78 186 L48 199 L53 171 L20 166 L39 145 L14 127 L39 111 Z" fill="none" stroke={p} strokeWidth="3.2" strokeLinejoin="round"/>
-        <path d="M42 96 L31 81 L57 87 L72 62 L91 81 L109 52 L128 79 L151 61 L166 84 L181 56 L199 82 L221 62 L239 85 L260 58 L276 85 L307 72 L294 101 L319 116 L296 133 L314 151 L284 160 L292 179 L266 174 L246 197 L228 178 L208 203 L187 179 L166 204 L148 179 L125 199 L109 174 L84 191 L85 164 L55 158 L69 139 L47 124 L69 109 Z" fill="none" stroke={p} strokeWidth="1.25" opacity=".8" strokeLinejoin="round"/>
-        <text x="180" y="151" textAnchor="middle" fill={p} stroke={garmentTone === "dark" ? "#F7F4EC" : "none"} strokeWidth=".35" paintOrder="stroke" fontFamily="Georgia, 'Times New Roman', serif" fontWeight="900" fontSize={word.length > 15 ? 34 : word.length > 11 ? 43 : 54} textLength={fitted} lengthAdjust="spacingAndGlyphs" letterSpacing="-1.2">{word}</text>
       </g>; break;
     }
     case "offset-initials": {
