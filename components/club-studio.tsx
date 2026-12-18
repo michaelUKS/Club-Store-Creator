@@ -198,20 +198,44 @@ export function ClubStudio() {
     if (!editingId) { setError("Save the club details before uploading its badge."); return; }
     if (!badgeFile) { setError("Choose a PNG badge first."); return; }
     if (badgeFile.type !== "image/png" || !badgeFile.name.toLowerCase().endsWith(".png")) { setError("Please choose a PNG image."); return; }
-    if (badgeFile.size > 5 * 1024 * 1024) { setError("The badge must be 5 MB or smaller."); return; }
+    if (badgeFile.size < 8 || badgeFile.size > 5 * 1024 * 1024) { setError("The badge must be a valid PNG no larger than 5 MB."); return; }
     setUploadingBadge(true); setError(""); setMessage("");
+    const controller = new AbortController();
+    let timeoutId: number | undefined;
     try {
-      const form = new FormData(); form.append("action", "upload_club_badge"); form.append("club_id", editingId); form.append("badge", badgeFile);
-      const response = await fetch("/api/club-studio", { method: "POST", body: form, signal: AbortSignal.timeout(22000) });
-      const data = await response.json() as { badge_url?: string; error?: string };
-      if (!response.ok || !data.badge_url) throw new Error(data.error || "Could not upload club badge.");
-      setBadgeUrl(data.badge_url); setBadgeFile(null); setMessage("Club badge uploaded.");
-      setClubs(current => current.map(item => item.id === editingId ? { ...item, badge_url: data.badge_url! } : item));
+      // Send the PNG as the raw request body. This avoids multipart parsing in
+      // the Worker route, which was the last step before Storage that could stall.
+      const uploadRequest = (async () => {
+        const response = await fetch("/api/club-studio/badge", {
+          method: "POST",
+          headers: { "Content-Type": "image/png", "x-club-id": editingId },
+          body: badgeFile,
+          signal: controller.signal,
+          cache: "no-store"
+        });
+        const data = await response.json() as { badge_url?: string; error?: string; stage?: string };
+        if (!response.ok || !data.badge_url) {
+          throw new Error(data.error || (data.stage ? "Badge upload stopped at " + data.stage + "." : "Could not upload club badge."));
+        }
+        return data.badge_url;
+      })();
+      const badgeUrl = await Promise.race([
+        uploadRequest,
+        new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(() => {
+            controller.abort();
+            reject(new Error("Badge upload exceeded 25 seconds. The request was cancelled and no success was reported."));
+          }, 25000);
+        })
+      ]);
+      setBadgeUrl(badgeUrl); setBadgeFile(null); setMessage("Club badge uploaded.");
+      setClubs(current => current.map(item => item.id === editingId ? { ...item, badge_url: badgeUrl } : item));
     } catch (e) {
-      setError(e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")
-        ? "The badge upload timed out. No success was reported; please try again."
-        : e instanceof Error ? e.message : "Could not upload club badge.");
-    } finally { setUploadingBadge(false); }
+      setError(e instanceof Error ? e.message : "Could not upload club badge.");
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      setUploadingBadge(false);
+    }
   }
   function toggleDesign(id: string) { setSelectedDesigns(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]); }
   function toggleGarment(code: string) { setSelectedGarments(current => current.includes(code) ? current.filter(x => x !== code) : [...current, code]); }
@@ -382,6 +406,8 @@ export function ClubStudio() {
               <input type="file" accept="image/png,.png" onChange={e => setBadgeFile(e.target.files?.[0] ?? null)}/>
               <small>Transparent PNG recommended · maximum 5 MB</small>
               <button className="button button-secondary" type="button" disabled={!editingId || !badgeFile || uploadingBadge} onClick={() => void uploadClubBadge()}>{uploadingBadge ? "Uploading badge…" : "Upload badge"}</button>
+              {error && <p className="form-message form-error" role="alert">{error}</p>}
+              {message && <p className="form-message form-success" role="status">{message}</p>}
               {!editingId && <small>Save the club details first to enable badge upload.</small>}
             </div>
           </div>
