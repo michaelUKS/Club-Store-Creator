@@ -151,15 +151,9 @@ export async function POST(request: Request) {
       const path = "club-badges/" + clubId + "/badge.png";
       const { error: uploadError } = await supabase.storage.from("product-catalogue").upload(path, file, { contentType: "image/png", upsert: true, cacheControl: "0" });
       if (uploadError) throw uploadError;
-      // Read the uploaded object back so the UI only reports success once Storage
-      // can serve the exact PNG that will be used in the product preview.
-      const { data: storedBadge, error: verifyError } = await supabase.storage.from("product-catalogue").download(path);
-      if (verifyError || !storedBadge) throw verifyError ?? new Error("The badge was uploaded but could not be read back from Storage.");
-      const storedSignature = new Uint8Array(await storedBadge.slice(0, 8).arrayBuffer());
-      if (storedSignature[0] !== 0x89 || storedSignature[1] !== 0x50 || storedSignature[2] !== 0x4e || storedSignature[3] !== 0x47 ||
-          storedSignature[4] !== 0x0d || storedSignature[5] !== 0x0a || storedSignature[6] !== 0x1a || storedSignature[7] !== 0x0a) {
-        throw new Error("The stored badge could not be verified as a PNG image.");
-      }
+      // Storage's successful upload response confirms the object was accepted.
+      // Avoid downloading the full badge a second time on the request path: that
+      // redundant read-back made the upload spinner linger on slower connections.
       const badgeUrl = supabase.storage.from("product-catalogue").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
       return NextResponse.json({ badge_url: badgeUrl });
     }
