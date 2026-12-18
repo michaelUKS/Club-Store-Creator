@@ -8,7 +8,7 @@ type StoreProduct = {
   id: string; design_id: string; design_name: string; product_title: string; primary_colour: string; secondary_colour: string;
   catalogue_products?: { product_code: string; product_name: string; brand: string; category: string; description?: string | null } | null;
   image_url?: string | null; drawstrings_url?: string | null; colour_options?: { code: string; url: string }[];
-  print_x?: number | null; print_y?: number | null; print_scale?: number | null;
+  established_year?: number | null; print_x?: number | null; print_y?: number | null; print_scale?: number | null;
 };
 type StoreData = { club: { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year?: number | null; badge_url?: string | null }; products: StoreProduct[] };
 
