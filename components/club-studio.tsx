@@ -202,13 +202,16 @@ export function ClubStudio() {
     setUploadingBadge(true); setError(""); setMessage("");
     try {
       const form = new FormData(); form.append("action", "upload_club_badge"); form.append("club_id", editingId); form.append("badge", badgeFile);
-      const response = await fetch("/api/club-studio", { method: "POST", body: form, signal: AbortSignal.timeout(30000) });
+      const response = await fetch("/api/club-studio", { method: "POST", body: form, signal: AbortSignal.timeout(22000) });
       const data = await response.json() as { badge_url?: string; error?: string };
       if (!response.ok || !data.badge_url) throw new Error(data.error || "Could not upload club badge.");
       setBadgeUrl(data.badge_url); setBadgeFile(null); setMessage("Club badge uploaded.");
       setClubs(current => current.map(item => item.id === editingId ? { ...item, badge_url: data.badge_url! } : item));
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not upload club badge."); }
-    finally { setUploadingBadge(false); }
+    } catch (e) {
+      setError(e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")
+        ? "The badge upload timed out. No success was reported; please try again."
+        : e instanceof Error ? e.message : "Could not upload club badge.");
+    } finally { setUploadingBadge(false); }
   }
   function toggleDesign(id: string) { setSelectedDesigns(current => current.includes(id) ? current.filter(x => x !== id) : [...current, id]); }
   function toggleGarment(code: string) { setSelectedGarments(current => current.includes(code) ? current.filter(x => x !== code) : [...current, code]); }
