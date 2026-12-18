@@ -88,7 +88,7 @@ export function DesignArtwork({ design, club, small = false, garmentTone = "unkn
       </g>; break;
     }
     case "offset-initials": {
-      const letters = initial || "FC";
+      const letters = (initial || "CLUB").replace(/FC$/i, "") + "FC";
       const fitted = Math.min(278, letters.length * 83);
       const layers = [
         { colour: "#7026A8", dx: 19, dy: 28 },
