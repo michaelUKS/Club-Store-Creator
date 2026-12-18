@@ -5,8 +5,8 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useId, useMemo, useR
 type Club = { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year: number | null; badge_url?: string | null };
 type Garment = { id: string; product_code: string; brand: string; product_name: string; category: string };
 type Generated = { id: string; product_title: string; design_name: string; design_id?: string; primary_colour: string; secondary_colour: string; established_year?: number | null; image_url?: string | null; drawstrings_url?: string | null; print_x?: number; print_y?: number; print_scale?: number; created_at: string; clubs?: { id: string; club_name: string; badge_url?: string | null } | null; catalogue_products?: { product_code: string; product_name: string } | null };
-type Design = { id: string; name: string; strap: string; detail: string };
-const designs: Design[] = [
+export type Design = { id: string; name: string; strap: string; detail: string };
+export const designs: Design[] = [
   { id: "bold-stack", name: "Echo Type", strap: "REPEATED CLUB WORDMARK", detail: "Five bold repeated club-name lines with alternating outline and solid lettering." },
   { id: "archived", name: "Archived", strap: "VINTAGE ARCHIVE WORDMARK", detail: "Tall arched serif lettering with a clean established-year line beneath." },
   { id: "rochdale-heritage", name: "Rochdale Heritage", strap: "CLASSIC FOOTBALL CLUB BADGE", detail: "Traditional collegiate club lettering, founding year and a compact circular monogram." },
@@ -18,7 +18,7 @@ const designs: Design[] = [
 ];
 const initialClub = { club_name: "", primary_colour: "#142D52", secondary_colour: "#F4F4F0", established_year: "" };
 
-function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string; established_year: string; badge_url?: string | null }; small?: boolean; garmentTone?: "light" | "dark" | "unknown" }) {
+export function DesignArtwork({ design, club, small = false, garmentTone = "unknown" }: { design: Design; club: { club_name: string; primary_colour: string; secondary_colour: string; established_year: string; badge_url?: string | null }; small?: boolean; garmentTone?: "light" | "dark" | "unknown" }) {
   const name = club.club_name.trim() || "YOUR CLUB";
   const initial = name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase() || "FC";
   const inkFor = (colour: string) => {
