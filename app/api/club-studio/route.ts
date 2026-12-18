@@ -156,7 +156,7 @@ export async function POST(request: Request) {
       // a concrete Storage response when the upload is rejected.
       const serverKey = setting("SUPABASE_SECRET_KEY") || setting("SUPABASE_SERVICE_ROLE_KEY");
       const supabaseUrl = setting("NEXT_PUBLIC_SUPABASE_URL") || "https://rdkuvojbiqmqeqfyeato.supabase.co";
-      const storageUrl = supabaseUrl.replace(/\\/$/, "") + "/storage/v1/object/product-catalogue/" + path.split("/").map(encodeURIComponent).join("/");
+      const storageUrl = supabaseUrl.replace(/\/$/, "") + "/storage/v1/object/product-catalogue/" + path.split("/").map(encodeURIComponent).join("/");
       let storageResponse: Response;
       try {
         storageResponse = await fetch(storageUrl, {
