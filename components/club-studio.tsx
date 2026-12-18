@@ -428,7 +428,7 @@ export function ClubStudio() {
             <div className="club-badge-upload-controls">
               <input type="file" accept="image/png,.png" onChange={e => { const file = e.target.files?.[0] ?? null; setUploadingBadge(false); setBadgeFile(file); setMessage(""); if (!file) { setError(""); return; } if (file.type !== "image/png" || !file.name.toLowerCase().endsWith(".png")) { setError("Please choose a PNG image."); return; } if (file.size < 8 || file.size > 5 * 1024 * 1024) { setError("This badge is " + (file.size / (1024 * 1024)).toFixed(2) + " MB. The maximum is 5 MB. Please choose a smaller PNG."); return; } setError(""); }}/>
               <small>Transparent PNG recommended · maximum 5 MB</small>
-              <button className="button button-secondary" type="button" disabled={!editingId || !badgeFile} onClick={() => void uploadClubBadge()}>{uploadingBadge ? "Cancel upload" : "Upload badge"}</button>
+              <button className="button button-secondary" type="button" onClick={() => void uploadClubBadge()}>{uploadingBadge ? "Cancel upload" : "Upload badge"}</button>
               {error && <p className="form-message form-error" role="alert">{error}</p>}
               {message && <p className="form-message form-success" role="status">{message}</p>}
               {!editingId && <small>Save the club details first to enable badge upload.</small>}
