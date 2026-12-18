@@ -28,12 +28,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ clu
   try {
     const { clubId } = await params;
     const supabase = await db();
-    const [{ data: club, error: clubError }, { data: rows, error: rowsError }] = await Promise.all([
+    const [{ data: club, error: clubError }, { data: rows, error: rowsError }, { data: templatePlacements, error: placementError }] = await Promise.all([
       supabase.from("clubs").select("*").eq("id", clubId).single(),
-      supabase.from("club_design_products").select("id,design_id,design_name,product_title,primary_colour,secondary_colour,established_year,print_x,print_y,print_scale,created_at,catalogue_products(id,product_code,product_name,brand,category,description,image_folder)").eq("club_id", clubId).order("created_at", { ascending: false }).limit(100)
+      supabase.from("club_design_products").select("id,design_id,design_name,product_title,primary_colour,secondary_colour,established_year,print_x,print_y,print_scale,created_at,catalogue_products(id,product_code,product_name,brand,category,description,image_folder)").eq("club_id", clubId).order("created_at", { ascending: false }).limit(100),
+      supabase.from("design_template_placements").select("design_id,product_code,print_x,print_y,print_scale")
     ]);
     if (clubError || !club) return NextResponse.json({ error: "Club store not found." }, { status: 404 });
     if (rowsError) throw rowsError;
+    if (placementError) throw placementError;
+    const placementByTemplate = new Map((templatePlacements ?? []).map((placement: any) => [placement.design_id + ":" + placement.product_code, placement]));
     const badgePath = "club-badges/" + club.id + "/badge.png";
     const { data: badgeFiles } = await supabase.storage.from("product-catalogue").list("club-badges/" + club.id, { limit: 20 });
     const hasBadge = (badgeFiles ?? []).some((file) => file.name === "badge.png");
@@ -63,7 +66,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ clu
       const options = garment?.image_folder ? images[garment.image_folder] ?? [] : [];
       const preferredCode = garment?.product_code === "AT001" ? "ACW" : garment?.product_code === "GD57" ? "BLK" : "";
       const selected = options.find((image) => image.code === preferredCode) ?? options[0] ?? null;
-      return { ...row, catalogue_products: garment, image_url: selected?.url ?? null, colour_options: options, drawstrings_url: garment?.product_code === "GD57" ? drawstrings[garment.image_folder] ?? null : null };
+      const templatePlacement = placementByTemplate.get(row.design_id + ":" + garment?.product_code) as any;
+      return {
+        ...row,
+        catalogue_products: garment,
+        ...(templatePlacement ? {
+          print_x: templatePlacement.print_x,
+          print_y: templatePlacement.print_y,
+          print_scale: templatePlacement.print_scale
+        } : {}),
+        image_url: selected?.url ?? null,
+        colour_options: options,
+        drawstrings_url: garment?.product_code === "GD57" ? drawstrings[garment.image_folder] ?? null : null
+      };
     });
     return NextResponse.json({ club: { ...club, badge_url: badgeUrl }, products });
   } catch (error) {
