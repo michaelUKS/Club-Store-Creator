@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";\nimport type { CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 
 type StoreProduct = {
   id: string; design_id: string; design_name: string; product_title: string; primary_colour: string; secondary_colour: string;
