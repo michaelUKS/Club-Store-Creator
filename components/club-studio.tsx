@@ -173,6 +173,17 @@ export function ClubStudio() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load club studio."); }
     finally { setLoading(false); }
   }
+  useEffect(() => {
+    if (!uploadingBadge) return;
+    // Independent component-level failsafe: even if the request promise or its
+    // own timeout path gets stuck, the UI must never remain in Uploading state.
+    const watchdog = window.setTimeout(() => {
+      setUploadingBadge(false);
+      setError("Badge upload was stopped after 30 seconds. No successful upload was confirmed.");
+    }, 30000);
+    return () => window.clearTimeout(watchdog);
+  }, [uploadingBadge]);
+
   useEffect(() => { void load(); }, []);
 
   const previewClub = useMemo(() => club, [club]);
