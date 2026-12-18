@@ -611,3 +611,11 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
 .mock-product-photo-stack > img.mock-product-strings { position:absolute; inset:0; pointer-events:none; }
 .mock-product-detail-image > .mock-product-photo-stack { min-height:460px; }
 @media(max-width:620px){.mock-product-detail-image > .mock-product-photo-stack{min-height:320px;}}
+
+/* Mock storefront product mockups use the same artwork renderer and placement as Design Studio. */
+.mock-product-image .mock-store-garment-stage { position:absolute; inset:0; width:100%; height:100%; min-height:0; aspect-ratio:auto; padding:0; background:transparent; }
+.mock-product-detail-image .mock-store-garment-stage { width:100%; min-height:460px; aspect-ratio:1/1.08; padding:0; }
+.mock-store-garment-stage .generated-garment-photo { object-fit:contain; }
+.mock-store-garment-stage .generated-garment-art { pointer-events:none; }
+.mock-store-garment-stage .mock-store-drawstrings { position:absolute; z-index:2; inset:0; display:block; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+@media(max-width:620px){.mock-product-detail-image .mock-store-garment-stage{min-height:320px;}}
