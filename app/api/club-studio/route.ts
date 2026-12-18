@@ -131,9 +131,11 @@ export async function POST(request: Request) {
   const isMultipart = request.headers.get("content-type")?.includes("multipart/form-data");
   let body: Record<string, unknown> = {};
   let form: FormData | null = null;
-  if (isMultipart) form = await request.formData();
-  else { try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); } }
   try {
+    // Parse multipart bodies inside the guarded block so a malformed or stalled
+    // form upload always returns a useful API error instead of leaving the UI waiting.
+    if (isMultipart) form = await request.formData();
+    else { try { body = await request.json() as Record<string, unknown>; } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); } }
     const supabase = await db();
     if (form?.get("action") === "upload_club_badge") {
       const clubId = String(form.get("club_id") ?? "");
@@ -149,11 +151,36 @@ export async function POST(request: Request) {
       const { data: club, error: clubError } = await supabase.from("clubs").select("id").eq("id", clubId).single();
       if (clubError || !club) return NextResponse.json({ error: "Club not found. Save the club details first." }, { status: 404 });
       const path = "club-badges/" + clubId + "/badge.png";
-      const { error: uploadError } = await supabase.storage.from("product-catalogue").upload(path, file, { contentType: "image/png", upsert: true, cacheControl: "0" });
-      if (uploadError) throw uploadError;
-      // Storage's successful upload response confirms the object was accepted.
-      // Avoid downloading the full badge a second time on the request path: that
-      // redundant read-back made the upload spinner linger on slower connections.
+      // Use the Storage HTTP endpoint directly with a bounded request timeout.
+      // This avoids an unbounded SDK upload wait in the Worker and gives the UI
+      // a concrete Storage response when the upload is rejected.
+      const serverKey = setting("SUPABASE_SECRET_KEY") || setting("SUPABASE_SERVICE_ROLE_KEY");
+      const supabaseUrl = setting("NEXT_PUBLIC_SUPABASE_URL") || "https://rdkuvojbiqmqeqfyeato.supabase.co";
+      const storageUrl = supabaseUrl.replace(/\\/$/, "") + "/storage/v1/object/product-catalogue/" + path.split("/").map(encodeURIComponent).join("/");
+      let storageResponse: Response;
+      try {
+        storageResponse = await fetch(storageUrl, {
+          method: "POST",
+          headers: {
+            apikey: serverKey,
+            Authorization: "Bearer " + serverKey,
+            "Content-Type": "image/png",
+            "x-upsert": "true",
+            "cache-control": "0"
+          },
+          body: file,
+          signal: AbortSignal.timeout(20000)
+        });
+      } catch (uploadFailure) {
+        const reason = uploadFailure instanceof Error && uploadFailure.name === "TimeoutError"
+          ? "Supabase Storage did not respond within 20 seconds. Please try the upload once more."
+          : errorMessage(uploadFailure);
+        return NextResponse.json({ error: "Badge upload failed: " + reason }, { status: 502 });
+      }
+      if (!storageResponse.ok) {
+        const detail = await storageResponse.text().catch(() => "");
+        return NextResponse.json({ error: "Supabase Storage rejected the badge (" + storageResponse.status + "). " + detail.slice(0, 500) }, { status: 502 });
+      }
       const badgeUrl = supabase.storage.from("product-catalogue").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
       return NextResponse.json({ badge_url: badgeUrl });
     }
