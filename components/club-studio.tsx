@@ -146,6 +146,7 @@ export function ClubStudio() {
   const [badgeFile, setBadgeFile] = useState<File | null>(null);
   const [badgeUrl, setBadgeUrl] = useState<string | null>(null);
   const [uploadingBadge, setUploadingBadge] = useState(false);
+  const badgeUploadController = useRef<AbortController | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [hoodieBaseFile, setHoodieBaseFile] = useState<File | null>(null);
@@ -206,12 +207,22 @@ export function ClubStudio() {
     finally { setSaving(false); }
   }
   async function uploadClubBadge() {
+    // Keep the control usable even if an earlier request leaves the UI in a
+    // pending state: pressing it again cancels that request and unlocks the form.
+    if (uploadingBadge) {
+      badgeUploadController.current?.abort();
+      badgeUploadController.current = null;
+      setUploadingBadge(false);
+      setError("Badge upload cancelled. You can try again.");
+      return;
+    }
     if (!editingId) { setError("Save the club details before uploading its badge."); return; }
     if (!badgeFile) { setError("Choose a PNG badge first."); return; }
     if (badgeFile.type !== "image/png" || !badgeFile.name.toLowerCase().endsWith(".png")) { setError("Please choose a PNG image."); return; }
     if (badgeFile.size < 8 || badgeFile.size > 5 * 1024 * 1024) { setError("The badge must be a valid PNG no larger than 5 MB."); return; }
     setUploadingBadge(true); setError(""); setMessage("");
     const controller = new AbortController();
+    badgeUploadController.current = controller;
     let timeoutId: number | undefined;
     try {
       // Send the PNG as the raw request body. This avoids multipart parsing in
@@ -245,6 +256,7 @@ export function ClubStudio() {
       setError(e instanceof Error ? e.message : "Could not upload club badge.");
     } finally {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (badgeUploadController.current === controller) badgeUploadController.current = null;
       setUploadingBadge(false);
     }
   }
@@ -416,7 +428,7 @@ export function ClubStudio() {
             <div className="club-badge-upload-controls">
               <input type="file" accept="image/png,.png" onChange={e => { const file = e.target.files?.[0] ?? null; setUploadingBadge(false); setBadgeFile(file); setMessage(""); if (!file) { setError(""); return; } if (file.type !== "image/png" || !file.name.toLowerCase().endsWith(".png")) { setError("Please choose a PNG image."); return; } if (file.size < 8 || file.size > 5 * 1024 * 1024) { setError("This badge is " + (file.size / (1024 * 1024)).toFixed(2) + " MB. The maximum is 5 MB. Please choose a smaller PNG."); return; } setError(""); }}/>
               <small>Transparent PNG recommended · maximum 5 MB</small>
-              <button className="button button-secondary" type="button" disabled={!editingId || !badgeFile || uploadingBadge} onClick={() => void uploadClubBadge()}>{uploadingBadge ? "Uploading badge…" : "Upload badge"}</button>
+              <button className="button button-secondary" type="button" disabled={!editingId || !badgeFile} onClick={() => void uploadClubBadge()}>{uploadingBadge ? "Cancel upload" : "Upload badge"}</button>
               {error && <p className="form-message form-error" role="alert">{error}</p>}
               {message && <p className="form-message form-success" role="status">{message}</p>}
               {!editingId && <small>Save the club details first to enable badge upload.</small>}
