@@ -14,7 +14,14 @@ type StoreData = { club: { id: string; club_name: string; primary_colour: string
 
 function ProductMockup({ product, club, imageUrl, colourCode }: { product: StoreProduct; club: StoreData["club"]; imageUrl: string; colourCode?: string }) {
   const design = designs.find(item => item.id === product.design_id) ?? designs[0];
-  const tone = /^(ACW|WHT|WHI|WHITE|NAT|CRM)$/i.test(colourCode ?? "") ? "light" : /^(BLK|BLU|NVY|DKG)$/i.test(colourCode ?? "") ? "dark" : "unknown";
+  // Match the garment-tone detection used by the Design Studio exactly. In particular,
+  // the layered BLK-front-base.png hoodie is intentionally "unknown" there; treating
+  // it as dark here changes the artwork ink colours compared with the saved template.
+  const tone = /(?:ACW|WHT|WHI|WHITE|NAT|CRM)-front\\.webp$/i.test(imageUrl.split("?")[0])
+    ? "light"
+    : /(?:BLK|BLU|NVY|DKG)-front\\.webp$/i.test(imageUrl.split("?")[0])
+      ? "dark"
+      : "unknown";
   const placement = { x: product.print_x ?? (product.design_id === "left-chest-badge" ? 39 : 50), y: product.print_y ?? 31, scale: product.print_scale ?? (product.design_id === "left-chest-badge" ? 20 : product.design_id === "shirt-stripes-badge" ? 78 : 42) };
   return <div className="generated-garment-stage mock-store-garment-stage">
     <img className="generated-garment-photo" src={imageUrl} alt={product.product_title + " garment"} />
