@@ -2,13 +2,26 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
+import { DesignArtwork, designs } from "@/components/club-studio";
 
 type StoreProduct = {
   id: string; design_id: string; design_name: string; product_title: string; primary_colour: string; secondary_colour: string;
   catalogue_products?: { product_code: string; product_name: string; brand: string; category: string; description?: string | null } | null;
   image_url?: string | null; drawstrings_url?: string | null; colour_options?: { code: string; url: string }[];
+  print_x?: number | null; print_y?: number | null; print_scale?: number | null;
 };
 type StoreData = { club: { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year?: number | null; badge_url?: string | null }; products: StoreProduct[] };
+
+function ProductMockup({ product, club, imageUrl, colourCode }: { product: StoreProduct; club: StoreData["club"]; imageUrl: string; colourCode?: string }) {
+  const design = designs.find(item => item.id === product.design_id) ?? designs[0];
+  const tone = /^(ACW|WHT|WHI|WHITE|NAT|CRM)$/i.test(colourCode ?? "") ? "light" : /^(BLK|BLU|NVY|DKG)$/i.test(colourCode ?? "") ? "dark" : "unknown";
+  const placement = { x: product.print_x ?? (product.design_id === "left-chest-badge" ? 39 : 50), y: product.print_y ?? 31, scale: product.print_scale ?? (product.design_id === "left-chest-badge" ? 20 : product.design_id === "shirt-stripes-badge" ? 78 : 42) };
+  return <div className="generated-garment-stage mock-store-garment-stage">
+    <img className="generated-garment-photo" src={imageUrl} alt={product.product_title + " garment"} />
+    <div className={"generated-garment-art" + (tone === "dark" ? " dark-fabric" : "")} style={{ left: placement.x + "%", top: placement.y + "%", width: placement.scale + "%", transform: "translate(-50%, -50%)" }}><DesignArtwork design={design} club={{ club_name: club.club_name, primary_colour: product.primary_colour || club.primary_colour, secondary_colour: product.secondary_colour || club.secondary_colour, established_year: String(product.established_year ?? club.established_year ?? ""), badge_url: club.badge_url }} small garmentTone={tone} /></div>
+    {product.drawstrings_url && colourCode === "BLK" && <img className="generated-garment-drawstrings mock-store-drawstrings" src={product.drawstrings_url} alt="" aria-hidden="true" />}
+  </div>;
+}
 
 const categoryNames = ["All products", "T-shirts", "Hoodies", "Sweatshirts", "Accessories"];
 
@@ -68,7 +81,7 @@ export function MockClubStore({ clubId }: { clubId: string }) {
       <button className="mock-back-link" onClick={() => setSelected(null)}>← Back to {selected.catalogue_products?.category ?? "shop"}</button>
       <div className="mock-product-detail-grid">
         <div className="mock-product-detail-image">
-          {selectedColour?.url ? <span className="mock-product-photo-stack"><img src={selectedColour.url} alt={selected.product_title} />{selected.drawstrings_url && selectedColour.code === "BLK" && <img className="mock-product-strings" src={selected.drawstrings_url} alt="" />}</span> : <div className="mock-no-image">Product photography coming soon</div>}
+          {selectedColour?.url && club ? <ProductMockup product={selected} club={club} imageUrl={selectedColour.url} colourCode={selectedColour.code} /> : <div className="mock-no-image">Product photography coming soon</div>}
           <span className="mock-image-note">PRODUCT IMAGE · FRONT VIEW</span>
         </div>
         <div className="mock-product-detail-copy">
@@ -103,7 +116,7 @@ export function MockClubStore({ clubId }: { clubId: string }) {
           <div className="mock-section-heading"><div><p className="store-kicker">THE CLUB COLLECTION</p><h2>Shop the range<span>.</span></h2></div><p>Support your club on and off the pitch.</p></div>
           <div className="mock-category-pills">{categoryNames.map(item => <button key={item} className={category === item ? "active" : ""} onClick={() => { setCategory(item); setActiveSection("Shop"); }}>{item}</button>)}</div>
           {visible.length ? <div className="mock-product-grid">{visible.map((product,index) => <article className="mock-product-card" key={product.id}>
-            <button className="mock-product-image" onClick={() => openProduct(product)}>{product.image_url ? <span className="mock-product-photo-stack"><img src={product.image_url} alt={product.product_title} />{product.drawstrings_url && <img className="mock-product-strings" src={product.drawstrings_url} alt="" />}</span> : <span className="mock-no-image">Product image coming soon</span>}<span className="mock-product-tag">{index === 0 ? "CLUB COLLECTION" : product.design_name.toUpperCase()}</span><span className="mock-product-quick">VIEW PRODUCT ↗</span></button>
+            <button className="mock-product-image" onClick={() => openProduct(product)}>{product.image_url && club ? <ProductMockup product={product} club={club} imageUrl={product.image_url} colourCode={product.colour_options?.find(option => option.url === product.image_url)?.code} /> : <span className="mock-no-image">Product image coming soon</span>}<span className="mock-product-tag">{index === 0 ? "CLUB COLLECTION" : product.design_name.toUpperCase()}</span><span className="mock-product-quick">VIEW PRODUCT ↗</span></button>
             <div className="mock-product-info"><div><p>{product.catalogue_products?.category ?? "CLUB COLLECTION"}</p><h3>{product.product_title}</h3></div><button onClick={() => openProduct(product)} aria-label={"View " + product.product_title}>↗</button></div>
           </article>)}</div> : <div className="mock-empty-collection"><strong>The collection is taking shape.</strong><p>There are no {category.toLowerCase()} in this club's collection yet.</p><button onClick={() => setCategory("All products")}>View all products</button></div>}
         </section>
