@@ -39,7 +39,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ clu
     const hasBadge = (badgeFiles ?? []).some((file) => file.name === "badge.png");
     const badgeUrl = hasBadge ? supabase.storage.from("product-catalogue").getPublicUrl(badgePath).data.publicUrl + "?v=" + Date.now() : null;
     const folders = [...new Set((rows ?? []).map((row: any) => row.catalogue_products?.image_folder).filter((value: unknown): value is string => typeof value === "string" && !!value))];
-    const images: Record<string, { code: string; url: string }[]> = {};
+    const images: Record<string, { code: string; url: string }[]> = {};\n    const drawstrings: Record<string, string> = {};
     await Promise.all(folders.map(async (folder) => {
       const { data: files } = await supabase.storage.from("product-catalogue").list(folder, { limit: 100, sortBy: { column: "name", order: "asc" } });
       const fronts = (files ?? []).filter((file) => /-front\.(webp|png|jpe?g)$/i.test(file.name));
@@ -57,7 +57,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ clu
       const options = garment?.image_folder ? images[garment.image_folder] ?? [] : [];
       const preferredCode = garment?.product_code === "AT001" ? "ACW" : garment?.product_code === "GD57" ? "BLK" : "";
       const selected = options.find((image) => image.code === preferredCode) ?? options[0] ?? null;
-      return { ...row, catalogue_products: garment, image_url: selected?.url ?? null, colour_options: options };
+      return { ...row, catalogue_products: garment, image_url: selected?.url ?? null, colour_options: options, drawstrings_url: garment?.product_code === "GD57" ? drawstrings[garment.image_folder] ?? null : null };
     });
     return NextResponse.json({ club: { ...club, badge_url: badgeUrl }, products });
   } catch (error) {
