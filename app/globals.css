@@ -605,3 +605,9 @@ h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); line-height: 1.12; letter-spa
  .mock-launcher-page { width:calc(100% - 32px); margin-top:28px; }
  .mock-launcher-grid { grid-template-columns:1fr; }
 }
+
+.mock-product-photo-stack { position:relative; display:block; width:100%; height:100%; min-height:0; }
+.mock-product-photo-stack > img { display:block; width:100%; height:100%; object-fit:contain; }
+.mock-product-photo-stack > img.mock-product-strings { position:absolute; inset:0; pointer-events:none; }
+.mock-product-detail-image > .mock-product-photo-stack { min-height:460px; }
+@media(max-width:620px){.mock-product-detail-image > .mock-product-photo-stack{min-height:320px;}}
