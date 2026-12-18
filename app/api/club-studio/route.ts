@@ -148,7 +148,7 @@ export async function POST(request: Request) {
           pngSignature[4] !== 0x0d || pngSignature[5] !== 0x0a || pngSignature[6] !== 0x1a || pngSignature[7] !== 0x0a) {
         return NextResponse.json({ error: "This file is not a valid PNG image. Please choose the original PNG badge." }, { status: 400 });
       }
-      const { data: club, error: clubError } = await supabase.from("clubs").select("id").eq("id", clubId).single();
+      const { data: club, error: clubError } = await supabase.from("clubs").select("id").eq("id", clubId).abortSignal(AbortSignal.timeout(5000)).single();
       if (clubError || !club) return NextResponse.json({ error: "Club not found. Save the club details first." }, { status: 404 });
       const path = "club-badges/" + clubId + "/badge.png";
       // Use the Storage HTTP endpoint directly with a bounded request timeout.
@@ -169,11 +169,11 @@ export async function POST(request: Request) {
             "cache-control": "0"
           },
           body: new Uint8Array(await file.arrayBuffer()),
-          signal: AbortSignal.timeout(20000)
+          signal: AbortSignal.timeout(12000)
         });
       } catch (uploadFailure) {
         const reason = uploadFailure instanceof Error && uploadFailure.name === "TimeoutError"
-          ? "Supabase Storage did not respond within 20 seconds. Please try the upload once more."
+          ? "Supabase Storage did not respond within 12 seconds. Please try the upload once more."
           : errorMessage(uploadFailure);
         return NextResponse.json({ error: "Badge upload failed: " + reason }, { status: 502 });
       }
@@ -181,18 +181,17 @@ export async function POST(request: Request) {
         const detail = await storageResponse.text().catch(() => "");
         return NextResponse.json({ error: "Supabase Storage rejected the badge (" + storageResponse.status + "). " + detail.slice(0, 500) }, { status: 502 });
       }
-      // Do not report success until the uploaded object can actually be read back.
-      // This catches cases where the Storage API acknowledges a request but the
-      // expected club-badge object is not available to the preview.
+      // Release the upload response before checking that the object is readable.
+      await storageResponse.body?.cancel();
       let verification: Response;
       try {
         verification = await fetch(storageUrl, {
           method: "GET",
           headers: { apikey: serverKey, Authorization: "Bearer " + serverKey },
-          signal: AbortSignal.timeout(10000)
+          signal: AbortSignal.timeout(5000)
         });
       } catch (verificationFailure) {
-        return NextResponse.json({ error: "Storage accepted the upload but the badge could not be verified: " + errorMessage(verificationFailure) }, { status: 502 });
+        return NextResponse.json({ error: "Storage accepted the upload but verification timed out or failed: " + errorMessage(verificationFailure) }, { status: 502 });
       }
       if (!verification.ok) {
         const detail = await verification.text().catch(() => "");
