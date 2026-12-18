@@ -24,7 +24,7 @@ export default async function CatalogueImageUploadPage() {
     <main className="dashboard-shell">
       <header className="dashboard-header">
         <a className="brand" href="/dashboard">Club Store Creator</a>
-        <div className="header-actions"><a href="/dashboard/products" className="header-link">Manage products</a><a href="/dashboard" className="header-link">Dashboard</a><SignOutButton /></div>
+        <div className="header-actions"><a href="/dashboard/mock-stores" className="header-link">Mock stores</a><a href="/dashboard/products" className="header-link">Manage products</a><a href="/dashboard" className="header-link">Dashboard</a><SignOutButton /></div>
       </header>
       <CatalogueImageUploader />
     </main>
