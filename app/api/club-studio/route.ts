@@ -168,7 +168,7 @@ export async function POST(request: Request) {
             "x-upsert": "true",
             "cache-control": "0"
           },
-          body: file,
+          body: new Uint8Array(await file.arrayBuffer()),
           signal: AbortSignal.timeout(20000)
         });
       } catch (uploadFailure) {
@@ -181,6 +181,24 @@ export async function POST(request: Request) {
         const detail = await storageResponse.text().catch(() => "");
         return NextResponse.json({ error: "Supabase Storage rejected the badge (" + storageResponse.status + "). " + detail.slice(0, 500) }, { status: 502 });
       }
+      // Do not report success until the uploaded object can actually be read back.
+      // This catches cases where the Storage API acknowledges a request but the
+      // expected club-badge object is not available to the preview.
+      let verification: Response;
+      try {
+        verification = await fetch(storageUrl, {
+          method: "GET",
+          headers: { apikey: serverKey, Authorization: "Bearer " + serverKey },
+          signal: AbortSignal.timeout(10000)
+        });
+      } catch (verificationFailure) {
+        return NextResponse.json({ error: "Storage accepted the upload but the badge could not be verified: " + errorMessage(verificationFailure) }, { status: 502 });
+      }
+      if (!verification.ok) {
+        const detail = await verification.text().catch(() => "");
+        return NextResponse.json({ error: "Storage accepted the upload but the saved badge could not be read back (" + verification.status + "). " + detail.slice(0, 300) }, { status: 502 });
+      }
+      await verification.body?.cancel();
       const badgeUrl = supabase.storage.from("product-catalogue").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
       return NextResponse.json({ badge_url: badgeUrl });
     }
