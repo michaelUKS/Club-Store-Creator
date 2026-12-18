@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";\nimport type { CSSProperties } from "react";
 
 type StoreProduct = {
   id: string; design_id: string; design_name: string; product_title: string; primary_colour: string; secondary_colour: string;
@@ -38,7 +38,7 @@ export function MockClubStore({ clubId }: { clubId: string }) {
   const visible = useMemo(() => category === "All products" ? products : products.filter(item => item.catalogue_products?.category === category), [products, category]);
   const featured = products.slice(0, 3);
   const club = data?.club;
-  const brandStyle = club ? ({ "--store-primary": club.primary_colour, "--store-secondary": club.secondary_colour } as React.CSSProperties) : undefined;
+  const brandStyle = club ? ({ "--store-primary": club.primary_colour, "--store-secondary": club.secondary_colour } as CSSProperties) : undefined;
 
   function openProduct(product: StoreProduct) {
     setSelected(product);
