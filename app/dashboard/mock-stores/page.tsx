@@ -18,7 +18,7 @@ export default async function MockStoresPage() {
   const secret = workerSecret || process.env.CLUB_STORE_SESSION_SECRET || "";
   if (!(await isValidSession(token, secret))) redirect("/login");
   return <main className="dashboard-shell">
-    <header className="dashboard-header"><a className="brand" href="/dashboard">Club Store Creator</a><div className="header-actions"><a className="header-link" href="/dashboard/catalogue">Catalogue</a><a className="header-link" href="/dashboard/club-studio">Design studio</a><a className="header-link" href="/dashboard/products">Manage products</a><a className="header-link" href="/dashboard">Dashboard</a><SignOutButton /></div></header>
+    <header className="dashboard-header"><a className="brand" href="/dashboard">Club Store Creator</a><div className="header-actions"><a className="header-link" href="/dashboard/catalogue">Catalogue</a><a className="header-link" href="/dashboard/club-studio">Design studio</a><a href="/dashboard/mock-stores" className="header-link">Mock stores</a><a className="header-link" href="/dashboard/products">Manage products</a><a className="header-link" href="/dashboard">Dashboard</a><SignOutButton /></div></header>
     <MockStoreLauncher />
   </main>;
 }
