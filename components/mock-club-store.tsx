@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";\nimport type { CSSProperti
 type StoreProduct = {
   id: string; design_id: string; design_name: string; product_title: string; primary_colour: string; secondary_colour: string;
   catalogue_products?: { product_code: string; product_name: string; brand: string; category: string; description?: string | null } | null;
-  image_url?: string | null; colour_options?: { code: string; url: string }[];
+  image_url?: string | null; drawstrings_url?: string | null; colour_options?: { code: string; url: string }[];
 };
 type StoreData = { club: { id: string; club_name: string; primary_colour: string; secondary_colour: string; established_year?: number | null; badge_url?: string | null }; products: StoreProduct[] };
 
@@ -67,7 +67,7 @@ export function MockClubStore({ clubId }: { clubId: string }) {
       <button className="mock-back-link" onClick={() => setSelected(null)}>← Back to {selected.catalogue_products?.category ?? "shop"}</button>
       <div className="mock-product-detail-grid">
         <div className="mock-product-detail-image">
-          {selectedColour?.url ? <img src={selectedColour.url} alt={selected.product_title} /> : <div className="mock-no-image">Product photography coming soon</div>}
+          {selectedColour?.url ? <span className="mock-product-photo-stack"><img src={selectedColour.url} alt={selected.product_title} />{selected.drawstrings_url && selectedColour.code === "BLK" && <img className="mock-product-strings" src={selected.drawstrings_url} alt="" />}</span> : <div className="mock-no-image">Product photography coming soon</div>}
           <span className="mock-image-note">PRODUCT IMAGE · FRONT VIEW</span>
         </div>
         <div className="mock-product-detail-copy">
@@ -102,7 +102,7 @@ export function MockClubStore({ clubId }: { clubId: string }) {
           <div className="mock-section-heading"><div><p className="store-kicker">THE CLUB COLLECTION</p><h2>Shop the range<span>.</span></h2></div><p>Support your club on and off the pitch.</p></div>
           <div className="mock-category-pills">{categoryNames.map(item => <button key={item} className={category === item ? "active" : ""} onClick={() => { setCategory(item); setActiveSection("Shop"); }}>{item}</button>)}</div>
           {visible.length ? <div className="mock-product-grid">{visible.map((product,index) => <article className="mock-product-card" key={product.id}>
-            <button className="mock-product-image" onClick={() => openProduct(product)}>{product.image_url ? <img src={product.image_url} alt={product.product_title} /> : <span className="mock-no-image">Product image coming soon</span>}<span className="mock-product-tag">{index === 0 ? "CLUB COLLECTION" : product.design_name.toUpperCase()}</span><span className="mock-product-quick">VIEW PRODUCT ↗</span></button>
+            <button className="mock-product-image" onClick={() => openProduct(product)}>{product.image_url ? <span className="mock-product-photo-stack"><img src={product.image_url} alt={product.product_title} />{product.drawstrings_url && <img className="mock-product-strings" src={product.drawstrings_url} alt="" />}</span> : <span className="mock-no-image">Product image coming soon</span>}<span className="mock-product-tag">{index === 0 ? "CLUB COLLECTION" : product.design_name.toUpperCase()}</span><span className="mock-product-quick">VIEW PRODUCT ↗</span></button>
             <div className="mock-product-info"><div><p>{product.catalogue_products?.category ?? "CLUB COLLECTION"}</p><h3>{product.product_title}</h3></div><button onClick={() => openProduct(product)} aria-label={"View " + product.product_title}>↗</button></div>
           </article>)}</div> : <div className="mock-empty-collection"><strong>The collection is taking shape.</strong><p>There are no {category.toLowerCase()} in this club's collection yet.</p><button onClick={() => setCategory("All products")}>View all products</button></div>}
         </section>
