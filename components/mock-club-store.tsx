@@ -39,7 +39,7 @@ export function MockClubStore({ clubId }: { clubId: string }) {
   const visible = useMemo(() => category === "All products" ? products : products.filter(item => item.catalogue_products?.category === category), [products, category]);
   const featured = products.slice(0, 3);
   const club = data?.club;
-  const brandStyle = club ? ({ "--store-primary": club.primary_colour, "--store-secondary": club.secondary_colour } as CSSProperties) : undefined;
+  const brandStyle = club ? ({ "--store-primary": club.primary_colour, "--store-secondary": club.secondary_colour } as CSSProperties & { "--store-primary": string; "--store-secondary": string }) : undefined;
 
   function openProduct(product: StoreProduct) {
     setSelected(product);
