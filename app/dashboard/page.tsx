@@ -39,7 +39,7 @@ export default async function DashboardPage() {
           <span><strong>Club design studio</strong><small>Save club colours, choose a design and create branded products</small></span>
           <span className="catalogue-launch-arrow">→</span>
         </a>
-        <a className="catalogue-launch" href="/dashboard/products">
+        <a className="catalogue-launch" href="/dashboard/mock-stores">\n          <span className="catalogue-launch-icon">◈</span>\n          <span><strong>Mock club stores</strong><small>Preview a branded storefront for every club</small></span>\n          <span className="catalogue-launch-arrow">→</span>\n        </a>\n        <a className="catalogue-launch" href="/dashboard/products">
           <span className="catalogue-launch-icon">＋</span>
           <span><strong>Product management</strong><small>Add products, edit supplier details and manage image attachments</small></span>
           <span className="catalogue-launch-arrow">→</span>
