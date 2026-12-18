@@ -48,9 +48,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ clu
         code: file.name.replace(/-front\.(webp|png|jpe?g)$/i, ""),
         url: supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + file.name).data.publicUrl
       }));
-      if (base && !images[folder].some((image) => image.code === "BLK")) {
-        images[folder].push({ code: "BLK", url: supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + base.name).data.publicUrl });
+      if (base) {
+        const baseUrl = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + base.name).data.publicUrl;
+        const blackIndex = images[folder].findIndex((image) => image.code === "BLK");
+        if (blackIndex >= 0) images[folder][blackIndex] = { code: "BLK", url: baseUrl };
+        else images[folder].push({ code: "BLK", url: baseUrl });
       }
+      const strings = (files ?? []).find((file) => /^BLK-front-drawstrings\.(png|webp|jpe?g)$/i.test(file.name));
+      if (strings) drawstrings[folder] = supabase.storage.from("product-catalogue").getPublicUrl(folder + "/" + strings.name).data.publicUrl;
     }));
     const products = (rows ?? []).map((row: any) => {
       const garment = Array.isArray(row.catalogue_products) ? row.catalogue_products[0] : row.catalogue_products;
